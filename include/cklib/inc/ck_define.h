@@ -100,10 +100,19 @@ typedef unsigned __int64   uint64_t;  /* NOLINT */
 
 #ifdef _WIN32
 #   define CK_CALLTYPE __cdecl
-#   ifdef CKLIB_EXPORT
-#       define CKLIB_EXPORT_IMPORT __declspec(dllexport)
+#   if defined(CK_INTERFACE_STATIC)
+#       define CK_INTERFACE_API
+#   elif defined(CK_INTERFACE_EXPORTS)
+#       define CK_INTERFACE_API __declspec(dllexport)
 #   else
-#       define CKLIB_EXPORT_IMPORT __declspec(dllimport)
+#       define CK_INTERFACE_API __declspec(dllimport)
+#   endif
+#   if defined(CKLIB_STATIC)
+#       define CKLIB_API
+#   elif defined(CKLIB_EXPORT)
+#       define CKLIB_API __declspec(dllexport)
+#   else
+#       define CKLIB_API __declspec(dllimport)
 #   endif
 #elif (defined __linux__) || (defined __ARM_EABI__)
 #   if defined (__i386__)
@@ -111,7 +120,12 @@ typedef unsigned __int64   uint64_t;  /* NOLINT */
 #   else
 #       define CK_CALLTYPE  /* only x86 platform can specify calltype */
 #   endif
-#   define CKLIB_EXPORT_IMPORT
+#   define CK_INTERFACE_API __attribute__((visibility("default")))
+#   define CKLIB_API __attribute__((visibility("default")))
+#else
+#   define CK_CALLTYPE
+#   define CK_INTERFACE_API
+#   define CKLIB_API
 #endif
 
 /**
@@ -119,6 +133,12 @@ typedef unsigned __int64   uint64_t;  /* NOLINT */
  * @details
  */
 /* NOLINTNEXTLINE */
-#define CK_C_API CKLIB_EXPORT_IMPORT CK_CALLTYPE
+#define CK_INTERFACE_C_API CK_INTERFACE_API CK_CALLTYPE
+#define CKLIB_C_API CKLIB_API CK_CALLTYPE
+
+/* Backward-compatible cklib API names. Interface declarations must use
+ * CK_INTERFACE_API or CK_INTERFACE_C_API explicitly. */
+#define CKLIB_EXPORT_IMPORT CKLIB_API
+#define CK_C_API CKLIB_C_API
 
 #endif  /* CKLIB_CK_DEFINE_H_ */
