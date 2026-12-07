@@ -1,3 +1,4 @@
+#ifndef DEMO_MODERN_API
 #include "DL_DEMO_Impl.h"
 #include <stdint.h>
 
@@ -538,3 +539,8 @@ void IEC::DL_SSM_CTRL_LIB::FB_ON_OFF_CONTROL::__Process(
     }   
 }
 
+
+#else
+#include "DL_DEMO_Impl.h"
+#include "DL_DEMO_Modern.inc"
+#endif
