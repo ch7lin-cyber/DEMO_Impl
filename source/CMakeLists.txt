@@ -1,6 +1,9 @@
 find_package(Corner REQUIRED)
 
 add_library(DL_DEMO_Impl STATIC "")
+if(DEMO_MODERN_API)
+  target_compile_definitions(DL_DEMO_Impl PUBLIC DEMO_MODERN_API)
+endif()
 
 
 if(WIN32)

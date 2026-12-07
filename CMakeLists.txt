@@ -9,4 +9,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_PREFIX_PATH ${CMAKE_CURRENT_SOURCE_DIR}/packages/${TOOLCHAIN})
 set(CMAKE_INSTALL_PREFIX ${CMAKE_CURRENT_SOURCE_DIR}/bin/packages/${TOOLCHAIN})
 
+option(DEMO_MODERN_API "Build FRC and exciter FBs instead of legacy FBs" OFF)
+add_subdirectory(include/cklib)
 add_subdirectory(source)
