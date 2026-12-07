@@ -16,7 +16,7 @@
  *   When the difference between PV and SV is less than OUT1_TS, the output (mv) is 0.
  */
 
-#include "cklib/inc/ck_controller.h"
+#include "ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {

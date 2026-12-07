@@ -1,8 +1,8 @@
 #ifndef CKLIB_CK_CONTROL_LOOP_H_
 #define CKLIB_CK_CONTROL_LOOP_H_
 
-#include "cklib/inc/ck_controller.h"
-#include "cklib/inc/ck_auto_tune.h"
+#include "ck_controller.h"
+#include "ck_auto_tune.h"
 
 #ifdef __cplusplus
 extern "C" {

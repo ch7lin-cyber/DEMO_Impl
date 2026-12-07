@@ -10,8 +10,8 @@
  * (e.g., PID, On-Off) should conform to this interface.
  */
 
-#include "cklib/inc/ck_control_type.h"
-#include "cklib/inc/ck_error.h"
+#include "ck_control_type.h"
+#include "ck_error.h"
 
 #ifdef __cplusplus
 extern "C" {

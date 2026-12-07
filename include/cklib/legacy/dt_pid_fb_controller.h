@@ -1,7 +1,7 @@
 #ifndef CKLIB_DT_PID_FB_CONTROLLER_H_
 #define CKLIB_DT_PID_FB_CONTROLLER_H_
 
-#include "cklib/inc/ck_controller.h"
+#include "ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {

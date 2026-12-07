@@ -9,7 +9,7 @@
  * prototypes to create and manage a PID controller.
  */
 
-#include "cklib/inc/ck_controller.h"
+#include "ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {

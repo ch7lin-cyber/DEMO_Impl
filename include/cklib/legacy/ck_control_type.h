@@ -6,7 +6,7 @@
  * @brief Defines the control types for the cklib.
  */
 
-#include "cklib/inc/ck_error.h"
+#include "ck_error.h"
 
 /**
  * @brief Lists the available control types.

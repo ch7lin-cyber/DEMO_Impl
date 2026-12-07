@@ -10,7 +10,7 @@
  * human-readable strings.
  */
 
-#include "cklib/inc/ck_define.h"
+#include "ck_define.h"
 
 #ifdef __cplusplus
 extern "C" {
