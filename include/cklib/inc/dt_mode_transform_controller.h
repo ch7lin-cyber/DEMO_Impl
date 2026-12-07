@@ -6,8 +6,8 @@
  * @brief Defines the interface for a discrete-time mode transform controller.
  */
 
-#include "cklib/ck_control_type.h"
-#include "cklib/ck_controller.h"
+#include "ck_control_type.h"
+#include "ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -11,8 +11,8 @@
  * interface.
  */
 
-#include "cklib/ck_control_type.h"
-#include "cklib/ck_error.h"
+#include "ck_control_type.h"
+#include "ck_error.h"
 
 #ifdef __cplusplus
 extern "C" {

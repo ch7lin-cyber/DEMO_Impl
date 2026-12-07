@@ -6,7 +6,7 @@
  * @brief Defines the complete public control-type catalog and namespace ranges.
  */
 
-#include "cklib/ck_error.h"
+#include "ck_error.h"
 
 /**
  * @brief Lists every control algorithm available through the public ABI.

@@ -6,7 +6,7 @@
  * @brief Defines the public system-identification excitation type catalog.
  */
 
-#include "cklib/ck_error.h"
+#include "ck_error.h"
 
 /**
  * @brief Lists exciters available through the public ABI.

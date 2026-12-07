@@ -6,7 +6,7 @@
  * @brief Parameters exposed by the discrete-time relay-feedback exciter.
  */
 
-#include "cklib/ck_exciter.h"
+#include "ck_exciter.h"
 
 #ifdef __cplusplus
 extern "C" {
