@@ -5,7 +5,7 @@
  *  @brief Public parameters for the standard parallel-form PID controller.
  */
 
-#include "cklib/ck_controller.h"
+#include "cklib/inc/ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {
