@@ -11,7 +11,7 @@
  * interval.
  */
 
-#include "cklib/ck_exciter_type.h"
+#include "cklib/inc/ck_exciter_type.h"
 
 #ifdef __cplusplus
 extern "C" {
