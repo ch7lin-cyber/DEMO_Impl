@@ -7,7 +7,7 @@
 // Preserve IEC member order and types to maintain the interface layout.
 namespace IEC
 {
-    namespace DL_SSM_FRC_CTRL_LIB
+    namespace DL_SSM_CTRL_FRC_LIB
     {
 
         //----------------------------------------------------------------------------//
