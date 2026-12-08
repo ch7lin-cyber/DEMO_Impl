@@ -9,7 +9,7 @@
  * call ckExciterStep() once per sample to obtain the excitation signal.
  */
 
-#include "cklib/ck_exciter.h"
+#include "cklib/inc/ck_exciter.h"
 
 #ifdef __cplusplus
 extern "C" {
