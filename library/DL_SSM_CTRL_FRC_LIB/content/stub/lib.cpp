@@ -10,7 +10,7 @@
 //------------------------------------------------------------------------------
 
 // FUNCTION_BLOCK FB_FRC_CONTROL
-void IEC::DL_SSM_CTRL_LIB::FB_FRC_CONTROL::FB_FRC_CONTROL()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::FB_FRC_CONTROL()
 {
 	PV = ;
 	SV = ;
@@ -30,7 +30,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_FRC_CONTROL::FB_FRC_CONTROL()
 	Error = ;
 	Done = ;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_FRC_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
 	INT& Stage_ /*VAR_IN_OUT*/)
 {
 	Stage = &Stage_;
@@ -38,7 +38,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_FRC_CONTROL::__Process(
 }
 
 // FUNCTION_BLOCK FB_FRC_UT_CONTROL
-void IEC::DL_SSM_CTRL_LIB::FB_FRC_UT_CONTROL::FB_FRC_UT_CONTROL()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::FB_FRC_UT_CONTROL()
 {
 	ChannelCount = ;
 	Period = ;
@@ -82,7 +82,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_FRC_UT_CONTROL::FB_FRC_UT_CONTROL()
 	Error = ;
 	Done = ;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_FRC_UT_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
 	INT& Stage_ /*VAR_IN_OUT*/)
 {
 	Stage = &Stage_;
@@ -90,7 +90,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_FRC_UT_CONTROL::__Process(
 }
 
 // FUNCTION_BLOCK FB_SRS_EXCITER
-void IEC::DL_SSM_CTRL_LIB::FB_SRS_EXCITER::FB_SRS_EXCITER()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::FB_SRS_EXCITER()
 {
 	ChannelCount = ;
 	SampleTime = ;
@@ -112,7 +112,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_SRS_EXCITER::FB_SRS_EXCITER()
 	Error = ;
 	Done = ;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_SRS_EXCITER::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
 	INT& Stage_ /*VAR_IN_OUT*/)
 {
 	Stage = &Stage_;
@@ -120,7 +120,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_SRS_EXCITER::__Process(
 }
 
 // FUNCTION_BLOCK FB_RELAY_EXCITER
-void IEC::DL_SSM_CTRL_LIB::FB_RELAY_EXCITER::FB_RELAY_EXCITER()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::FB_RELAY_EXCITER()
 {
 	PV = ;
 	SV = ;
@@ -133,7 +133,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_RELAY_EXCITER::FB_RELAY_EXCITER()
 	Error = ;
 	Done = ;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_RELAY_EXCITER::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
 	INT& Stage_ /*VAR_IN_OUT*/)
 {
 	Stage = &Stage_;
