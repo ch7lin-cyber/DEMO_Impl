@@ -16,7 +16,7 @@
 
 namespace IEC {
 
-namespace DL_SSM_CTRL_LIB {
+namespace DL_SSM_CTRL_FRC_LIB {
 // FUNCTION_BLOCK FB_FRC_CONTROL
 class FB_FRC_CONTROL : public FUNCTION_BLOCK {
 public:
@@ -43,7 +43,7 @@ public:
 	virtual void __Process(
 		INT& Stage_ /*VAR_IN_OUT*/);
 };
-} // namespace DL_SSM_CTRL_LIB
+} // namespace DL_SSM_CTRL_FRC_LIB
 
 // ARRAY [0..15] OF REAL
 typedef ARRAY_1D_OF_<REAL, 0, 15> ARRAY_0_15_OF_REAL;
@@ -65,7 +65,7 @@ typedef ARRAY_1D_OF_BOOL_BITx<0, 15> ARRAY_0_15_OF_BOOL_BITx;
 typedef ARRAY_1D_OF_<REAL, 0, 255> ARRAY_0_255_OF_REAL;
 typedef ARRAY_x_OF_<REAL> ARRAY_x_OF_REAL;
 
-namespace DL_SSM_CTRL_LIB {
+namespace DL_SSM_CTRL_FRC_LIB {
 // FUNCTION_BLOCK FB_FRC_UT_CONTROL
 class FB_FRC_UT_CONTROL : public FUNCTION_BLOCK {
 public:
@@ -144,6 +144,6 @@ public:
 	virtual void __Process(
 		INT& Stage_ /*VAR_IN_OUT*/);
 };
-} // namespace DL_SSM_CTRL_LIB
+} // namespace DL_SSM_CTRL_FRC_LIB
 
 }
