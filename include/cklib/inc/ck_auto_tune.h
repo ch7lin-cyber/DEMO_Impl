@@ -10,8 +10,8 @@
  * conform to this interface.
  */
 
-#include "cklib/ck_controller.h"
-#include "cklib/ck_error.h"
+#include "cklib/inc/ck_controller.h"
+#include "cklib/inc/ck_error.h"
 
 #ifdef __cplusplus
 extern "C" {
