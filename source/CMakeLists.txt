@@ -131,5 +131,5 @@ install(EXPORT ${INSTALL_TARGET}-targets
 # 20250728 add ch
 install(
         DIRECTORY "${CMAKE_INSTALL_PREFIX}/${INSTALL_TARGET}"
-        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_FRC_CTRL_LIB/content/bin/packages/${TOOLCHAIN}"
+        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_CTRL_FRC_LIB/content/bin/packages/${TOOLCHAIN}"
 )
