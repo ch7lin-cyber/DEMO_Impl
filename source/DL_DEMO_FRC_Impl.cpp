@@ -1,7 +1,7 @@
 #include "DL_DEMO_FRC_Impl.h"
 #include <cmath>
 #include <algorithm>
-using namespace IEC::DL_SSM_FRC_CTRL_LIB;
+using namespace IEC::DL_SSM_CTRL_FRC_LIB;
 namespace
 {
     bool valid(float x)
@@ -64,7 +64,7 @@ namespace
 //----------------------------------------------------------------------------//
 // FUNCTION_BLOCK FB_RELAY_EXCITER
 // Release the instance resources and force outputs to zero.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::Stop()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::Stop()
 {
     MV = 0;
     if (handle) ckExciterFree(handle);
@@ -76,7 +76,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::Stop()
 }
 
 // Initialize runtime state; input defaults are defined in the header.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::__Init()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Init()
 {
     Stop();
     Error = 0;
@@ -84,7 +84,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::__Init()
 }
 
 // Execute one stage per invocation; caller supplies the configured time base.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
     INT& Stage /*VAR_IN_OUT*/)
 {
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
@@ -146,7 +146,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_RELAY_EXCITER::__Process(
 //----------------------------------------------------------------------------//
 // FUNCTION_BLOCK FB_SRS_EXCITER
 // Release the instance resources and force outputs to zero.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::Stop()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::Stop()
 {
     std::fill(MV, MV+16, 0.0f);
     if (handle) ckExciterFree(handle);
@@ -158,7 +158,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::Stop()
 }
 
 // Initialize runtime state; input defaults are defined in the header.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::__Init()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Init()
 {
     Stop();
     Error = 0;
@@ -166,7 +166,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::__Init()
 }
 
 // Execute one stage per invocation; caller supplies the configured time base.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
     INT& Stage /*VAR_IN_OUT*/)
 {
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
@@ -231,7 +231,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_SRS_EXCITER::__Process(
 //----------------------------------------------------------------------------//
 // FUNCTION_BLOCK FB_FRC_CONTROL
 // Release the instance resources and force outputs to zero.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::Stop()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::Stop()
 {
     MV = 0;
     if (handle) ckControllerFree(handle);
@@ -242,7 +242,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::Stop()
 }
 
 // Initialize runtime state; input defaults are defined in the header.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::__Init()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Init()
 {
     Stop();
     Error = 0;
@@ -250,7 +250,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::__Init()
 }
 
 // Execute one stage per invocation; caller supplies the configured time base.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
     INT& Stage /*VAR_IN_OUT*/)
 {
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
@@ -326,7 +326,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_CONTROL::__Process(
 //----------------------------------------------------------------------------//
 // FUNCTION_BLOCK FB_FRC_UT_CONTROL
 // Release the instance resources and force outputs to zero.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_UT_CONTROL::Stop()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::Stop()
 {
     std::fill(MV, MV+16, 0.0f);
     AveragePV = DeltaTMax = 0;
@@ -338,7 +338,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_UT_CONTROL::Stop()
 }
 
 // Initialize runtime state; input defaults are defined in the header.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_UT_CONTROL::__Init()
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Init()
 {
     Stop();
     Error = 0;
@@ -346,7 +346,7 @@ void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_UT_CONTROL::__Init()
 }
 
 // Execute one stage per invocation; caller supplies the configured time base.
-void IEC::DL_SSM_FRC_CTRL_LIB::FB_FRC_UT_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
     INT& Stage /*VAR_IN_OUT*/)
 {
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
