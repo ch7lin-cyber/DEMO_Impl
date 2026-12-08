@@ -1,42 +1,60 @@
 find_package(Corner REQUIRED)
 
-add_library(DL_DEMO_Impl STATIC "")
+add_library(DL_DEMO_FRC_Impl STATIC "")
+
 
 
 if(WIN32)
-        target_link_libraries(DL_DEMO_Impl
+        target_link_libraries(DL_DEMO_FRC_Impl
                 PUBLIC
                 $<BUILD_INTERFACE:Corner::corner>
-                cklib
+
         )
 else()
-        target_link_libraries(DL_DEMO_Impl
+        target_link_libraries(DL_DEMO_FRC_Impl
                 PUBLIC
                 $<BUILD_INTERFACE:Corner::corner>
-                cklib
+
 #2026/05/07 del ch
  #               newlib
         )
 endif()
 
 
-target_sources(DL_DEMO_Impl
+set(CK_ARCHIVES "${PROJECT_SOURCE_DIR}/include/cklib/lib/libck.a" "${PROJECT_SOURCE_DIR}/include/cklib/lib/libck_interface.a")
+foreach(archive IN LISTS CK_ARCHIVES)
+    if(NOT EXISTS "${archive}")
+        message(FATAL_ERROR "Missing CK archive: ${archive}")
+    endif()
+    file(SIZE "${archive}" archive_size)
+    if(archive_size LESS 8)
+        message(FATAL_ERROR "Replace placeholder CK archive: ${archive}")
+    endif()
+endforeach()
+set_property(TARGET DL_DEMO_FRC_Impl APPEND PROPERTY LINK_DEPENDS "${CK_ARCHIVES}")
+add_custom_command(TARGET DL_DEMO_FRC_Impl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} "-DAR=${CMAKE_AR}" "-DOUTPUT=$<TARGET_FILE:DL_DEMO_FRC_Impl>"
+        "-DCK1=${PROJECT_SOURCE_DIR}/include/cklib/lib/libck.a"
+        "-DCK2=${PROJECT_SOURCE_DIR}/include/cklib/lib/libck_interface.a"
+        -P "${PROJECT_SOURCE_DIR}/cmake/MergeArchives.cmake"
+    VERBATIM)
+target_sources(DL_DEMO_FRC_Impl
         PRIVATE
-        DL_DEMO_Impl.cpp
+        DL_DEMO_FRC_Impl.cpp
 )
 
-target_include_directories(DL_DEMO_Impl
+target_include_directories(DL_DEMO_FRC_Impl
         PRIVATE
         ${PROJECT_SOURCE_DIR}/include
         ${PROJECT_SOURCE_DIR}/include/cklib/inc
 )
 if(WIN32)
-        target_compile_options(DL_DEMO_Impl
+        target_compile_options(DL_DEMO_FRC_Impl
                 PRIVATE
                 -fPIC
         )
 else()
-        target_compile_options(DL_DEMO_Impl
+        target_compile_options(DL_DEMO_FRC_Impl
                 PRIVATE
                 -fPIC
 #2026/05/07 del ch
@@ -52,7 +70,7 @@ install(
         DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/"
 )
 
-set(INSTALL_TARGET DL_DEMO_Impl)
+set(INSTALL_TARGET DL_DEMO_FRC_Impl)
 
 target_include_directories(${INSTALL_TARGET}
         INTERFACE
@@ -70,7 +88,7 @@ set(VERSION_CONFIG "${CMAKE_CURRENT_BINARY_DIR}/${INSTALL_TARGET}-config-version
 # Configure 'xxxConfigVersion.cmake'
 include(CMakePackageConfigHelpers)
 write_basic_package_version_file(${VERSION_CONFIG}
-        VERSION ${PACKAGE_VERSION}
+        VERSION ${PROJECT_VERSION}
         COMPATIBILITY SameMajorVersion)
 
 # Configure 'xxxConfig.cmake'
@@ -94,7 +112,6 @@ install(
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../include/"
         DESTINATION "${INSTALL_TARGET}/include"
         FILES_MATCHING PATTERN "*.h"
-        PATTERN "*.a"
 )
 
 # Config
@@ -113,6 +130,6 @@ install(EXPORT ${INSTALL_TARGET}-targets
 
 # 20250728 add ch
 install(
-        DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../bin/packages"
-        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_CTRL_LIB/content/bin"
+        DIRECTORY "${CMAKE_INSTALL_PREFIX}/${INSTALL_TARGET}"
+        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_FRC_CTRL_LIB/content/bin/packages/${TOOLCHAIN}"
 )

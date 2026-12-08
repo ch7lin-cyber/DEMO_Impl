@@ -1,0 +1,202 @@
+#include "DL_DEMO_FRC_Impl.h"
+#include <cmath>
+#include <algorithm>
+using namespace IEC::DL_SSM_FRC_CTRL_LIB;
+namespace {
+bool valid(float x) { return std::isfinite(x); }
+bool pct(float x) { return valid(x)&&x>=0&&x<=100; }
+bool q16(float x) { return valid(x)&&x>=-32768&&x<32768; }
+CK_ERROR createC(CK_CONTROL_TYPE t,unsigned n,CK_CONTROLLER* h) {
+ ck_controller_create_func_t f=nullptr;
+ CK_ERROR e=ckAlgorithmGetControllerFactory(t,&f);
+ if(!e) e=ckControllerRegister(t,f);
+ CK_CONTROLLER_CREATE_CONFIG c={CK_CONTROLLER_CREATE_CONFIG_VID,sizeof(c),n,nullptr};
+ if(!e) e=ckCreateController(t,&c,h);
+ return e;
+}
+CK_ERROR createE(CK_EXCITER_TYPE t,unsigned n,unsigned fb,float ts,CK_EXCITER* h) {
+ ck_exciter_create_func_t f=nullptr;
+ CK_ERROR e=ckAlgorithmGetExciterFactory(t,&f);
+ if(!e) e=ckExciterRegister(t,f);
+ CK_EXCITER_CREATE_CONFIG c={CK_EXCITER_CREATE_CONFIG_VID,sizeof(c),n,fb,ts,nullptr};
+ if(!e) e=ckCreateExciter(t,&c,h);
+ return e;
+}
+}
+#define TRY(x) do { Error=(x); if(Error!=CK_NO_ERR) { Stop(); Stage=4; return; } } while(0)
+#define CHECK(x) do { if(!(x)) { Error=CK_ERROR_INVALID_PARAMETER; Stop(); Stage=4; return; } } while(0)
+void FB_RELAY_EXCITER::Stop() {
+ MV=0;
+ 
+ if(handle) ckExciterFree(handle);
+ handle=nullptr;
+ if(output.signal) ckExciterOutputFree(&output);
+ output={}; count=0; sample=0;
+}
+void FB_RELAY_EXCITER::__Init() { Stop(); Error=0; Done=false; }
+void FB_RELAY_EXCITER::__Process(INT& Stage) {
+ if(Stage==0||Stage==4) { Stop(); Stage=0; return; }
+ if(Stage==1) {
+  Stop(); Error=0; Done=false;
+  count=1;
+  CHECK(valid(SampleTime)&&SampleTime>0); ts=SampleTime;
+  TRY(createE(CK_EXCITER_TYPE_RELAY_FEEDBACK,count,1,ts,&handle)); CHECK(handle);
+  CHECK(valid(SV)&&pct(HighMV)&&pct(LowMV)&&HighMV>LowMV&&valid(Hysteresis)&&Hysteresis>=0&&Cycles>0);
+  TRY(ckExciterSetUIntParam(handle,DT_RELAY_EXCITER_PARAM_CYCLES,Cycles));
+  TRY(ckExciterSetFloatParam(handle,DT_RELAY_EXCITER_PARAM_TARGET_PV,SV));
+  TRY(ckExciterSetFloatParam(handle,DT_RELAY_EXCITER_PARAM_HIGH_MV,HighMV));
+  TRY(ckExciterSetFloatParam(handle,DT_RELAY_EXCITER_PARAM_LOW_MV,LowMV));
+  TRY(ckExciterSetFloatParam(handle,DT_RELAY_EXCITER_PARAM_HYSTERESIS,Hysteresis));
+  Stage=2; return;
+ }
+ CHECK(handle);
+ if(Stage==2) { TRY(ckExciterOutputEnsureCapacity(&output,count)); TRY(ckExciterStart(handle)); Stage=3; return; }
+ CHECK(Stage==3);
+ CHECK(valid(PV)); float feedback=PV;
+ CK_EXCITER_INPUT input={CK_EXCITER_INPUT_VID,sizeof(input),sample,double(sample)*ts,&feedback,1};
+ TRY(ckExciterStep(handle,&input,&output)); ++sample;
+ if(output.state==CK_EXCITER_STATE_DONE) { Done=true; Stop(); Stage=4; return; }
+ CHECK(output.state==CK_EXCITER_STATE_RUNNING&&output.signal&&output.signal_count==count);
+ for(unsigned i=0;i<count;++i) CHECK(pct(output.signal[i]));
+ MV=output.signal[0];
+}
+void FB_SRS_EXCITER::Stop() {
+ std::fill(MV,MV+16,0.0f);
+ 
+ if(handle) ckExciterFree(handle);
+ handle=nullptr;
+ if(output.signal) ckExciterOutputFree(&output);
+ output={}; count=0; sample=0;
+}
+void FB_SRS_EXCITER::__Init() { Stop(); Error=0; Done=false; }
+void FB_SRS_EXCITER::__Process(INT& Stage) {
+ if(Stage==0||Stage==4) { Stop(); Stage=0; return; }
+ if(Stage==1) {
+  Stop(); Error=0; Done=false;
+  CHECK(ChannelCount>=1&&ChannelCount<=16); count=ChannelCount;
+  CHECK(valid(SampleTime)&&SampleTime>0); ts=SampleTime;
+  TRY(createE(CK_EXCITER_TYPE_SRS,count,0,ts,&handle)); CHECK(handle);
+  CHECK(valid(TotalTime)&&TotalTime>0&&valid(MinSwitchGap)&&MinSwitchGap>=0&&Seed>=0);
+  for(unsigned i=0;i<count;++i) CHECK(pct(UBias[i])&&pct(SignalMin[i])&&pct(SignalMax[i])&&SignalMin[i]<=UBias[i]&&UBias[i]<=SignalMax[i]&&valid(Amplitude[i])&&Amplitude[i]>=0&&valid(TauSelf[i])&&TauSelf[i]>0);
+  TRY(ckExciterSetUIntParam(handle,DT_SRS_EXCITER_PARAM_SEED,Seed));
+  TRY(ckExciterSetFloatParam(handle,DT_SRS_EXCITER_PARAM_TOTAL_TIME_S,TotalTime));
+  TRY(ckExciterSetFloatParam(handle,DT_SRS_EXCITER_PARAM_MIN_SWITCH_GAP_S,MinSwitchGap));
+  TRY(ckExciterSetFloatArrayParam(handle,DT_SRS_EXCITER_PARAM_U_BIAS,UBias,count));
+  TRY(ckExciterSetFloatArrayParam(handle,DT_SRS_EXCITER_PARAM_STEP_AMPLITUDE_BY_CHANNEL,Amplitude,count));
+  TRY(ckExciterSetFloatArrayParam(handle,DT_SRS_EXCITER_PARAM_TAU_SELF_S_BY_CHANNEL,TauSelf,count));
+  TRY(ckExciterSetFloatArrayParam(handle,DT_SRS_EXCITER_PARAM_SIGNAL_MIN_BY_CHANNEL,SignalMin,count));
+  TRY(ckExciterSetFloatArrayParam(handle,DT_SRS_EXCITER_PARAM_SIGNAL_MAX_BY_CHANNEL,SignalMax,count));
+  Stage=2; return;
+ }
+ CHECK(handle);
+ if(Stage==2) { TRY(ckExciterOutputEnsureCapacity(&output,count)); TRY(ckExciterStart(handle)); Stage=3; return; }
+ CHECK(Stage==3);
+ 
+ CK_EXCITER_INPUT input={CK_EXCITER_INPUT_VID,sizeof(input),sample,double(sample)*ts,nullptr,0};
+ TRY(ckExciterStep(handle,&input,&output)); ++sample;
+ if(output.state==CK_EXCITER_STATE_DONE) { Done=true; Stop(); Stage=4; return; }
+ CHECK(output.state==CK_EXCITER_STATE_RUNNING&&output.signal&&output.signal_count==count);
+ for(unsigned i=0;i<count;++i) CHECK(pct(output.signal[i]));
+ std::copy(output.signal,output.signal+count,MV);
+}
+void FB_FRC_CONTROL::Stop() {
+ MV=0;
+ 
+ if(handle) ckControllerFree(handle);
+ handle=nullptr;
+ if(output.mv) ckOutputFree(&output);
+ output={}; count=0; 
+}
+void FB_FRC_CONTROL::__Init() { Stop(); Error=0; Done=false; }
+void FB_FRC_CONTROL::__Process(INT& Stage) {
+ if(Stage==0||Stage==4) { Stop(); Stage=0; return; }
+ if(Stage==1) {
+  Stop(); Error=0; Done=false;
+  count=1;
+  CHECK(Period>0&&MVLow>=0&&MVHigh>=MVLow&&MVHigh<=1000);
+  TRY(createC(CK_CONTROL_TYPE_FRC,count,&handle)); CHECK(handle);
+  for(unsigned i=0;i<count;++i) {
+
+   CHECK(valid(Kp)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_KP,Kp));
+   CHECK(valid(Ki)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_KI,Ki));
+   CHECK(valid(Kd)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_KD,Kd));
+   CHECK(valid(Kdd)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_KDD,Kdd));
+   CHECK(valid(Tf1)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_TF1,Tf1));
+   CHECK(valid(Tf2)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_TF2,Tf2));
+   CHECK(valid(Tref)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_T_REF,Tref));
+   CHECK(valid(A1)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_A1,A1));
+   CHECK(valid(A2)); TRY(ckControllerSetFloatParam(handle,DT_FRC_PARAM_A2,A2));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_PARAM_MV_LIMIT_LOW,MVLow));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_PARAM_MV_LIMIT_HIGH,MVHigh));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_PARAM_PERIOD,Period));
+  } Stage=2; return;
+ }
+ CHECK(handle&&(Stage==2||Stage==3)); CHECK(q16(SV));
+ for(unsigned i=0;i<count;++i) {
+  
+  CHECK(q16(PV));
+  TRY(ckControllerSetIntParam(handle,DT_FRC_PARAM_PV,static_cast<int32_t>(PV*65536.0)));
+ }
+ TRY(ckControllerSetIntParam(handle,DT_FRC_PARAM_SV,static_cast<int32_t>(SV*65536.0)));
+ if(Stage==2) { TRY(ckOutputEnsureCapacity(&output,count)); TRY(ckControllerReset(handle)); Stage=3; return; }
+ TRY(ckControllerControl(handle,&output));
+ CHECK(output.mv&&output.mv_count==count);
+ for(unsigned i=0;i<count;++i) CHECK(output.mv[i]>=0&&output.mv[i]<=1000);
+ MV=output.mv[0]*0.1f;
+}
+void FB_FRC_UT_CONTROL::Stop() {
+ std::fill(MV,MV+16,0.0f);
+ AveragePV=DeltaTMax=0;
+ if(handle) ckControllerFree(handle);
+ handle=nullptr;
+ if(output.mv) ckOutputFree(&output);
+ output={}; count=0; 
+}
+void FB_FRC_UT_CONTROL::__Init() { Stop(); Error=0; Done=false; }
+void FB_FRC_UT_CONTROL::__Process(INT& Stage) {
+ if(Stage==0||Stage==4) { Stop(); Stage=0; return; }
+ if(Stage==1) {
+  Stop(); Error=0; Done=false;
+  CHECK(ChannelCount>=1&&ChannelCount<=16); count=ChannelCount;
+  CHECK(Period>0&&MVLow>=0&&MVHigh>=MVLow&&MVHigh<=1000);
+  TRY(createC(CK_CONTROL_TYPE_FRC_UT,count,&handle)); CHECK(handle);
+  CHECK(valid(AmbientTemp)&&valid(TrackingTime)&&TrackingTime>0);
+  for(unsigned i=0;i<count*count;++i) CHECK(valid(W1[i])&&valid(W2[i])&&valid(W1Inv[i]));
+  TRY(ckControllerSetFloatArrayParam(handle,DT_FRC_UT_PARAM_W1,W1,count*count));
+  TRY(ckControllerSetFloatArrayParam(handle,DT_FRC_UT_PARAM_W2,W2,count*count));
+  TRY(ckControllerSetFloatArrayParam(handle,DT_FRC_UT_PARAM_W1_INV,W1Inv,count*count));
+  TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_AMBIENT_TEMP,AmbientTemp));
+  for(unsigned i=0;i<count;++i) {
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_UT_PARAM_ACTIVE_CHANNEL,i));
+   CHECK(valid(Kp[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_KP,Kp[i]));
+   CHECK(valid(Ki[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_KI,Ki[i]));
+   CHECK(valid(Kd[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_KD,Kd[i]));
+   CHECK(valid(Kdd[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_KDD,Kdd[i]));
+   CHECK(valid(Tf1[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_TF1,Tf1[i]));
+   CHECK(valid(Tf2[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_TF2,Tf2[i]));
+   CHECK(valid(Tref[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_T_REF,Tref[i]));
+   CHECK(valid(A1[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_A1,A1[i]));
+   CHECK(valid(A2[i])); TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_A2,A2[i]));
+   TRY(ckControllerSetFloatParam(handle,DT_FRC_UT_PARAM_TT,TrackingTime));
+   TRY(ckControllerSetBoolParam(handle,DT_FRC_UT_PARAM_ENABLE_PREFILTER,EnablePrefilter[i]));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_UT_PARAM_MV_LIMIT_LOW,MVLow));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_UT_PARAM_MV_LIMIT_HIGH,MVHigh));
+   TRY(ckControllerSetUIntParam(handle,DT_FRC_UT_PARAM_PERIOD,Period));
+  } Stage=2; return;
+ }
+ CHECK(handle&&(Stage==2||Stage==3)); CHECK(q16(SV));
+ for(unsigned i=0;i<count;++i) {
+  TRY(ckControllerSetUIntParam(handle,DT_FRC_UT_PARAM_ACTIVE_CHANNEL,i));
+  CHECK(q16(PV[i]));
+  TRY(ckControllerSetIntParam(handle,DT_FRC_UT_PARAM_PV,static_cast<int32_t>(PV[i]*65536.0)));
+ }
+ TRY(ckControllerSetIntParam(handle,DT_FRC_UT_PARAM_SV,static_cast<int32_t>(SV*10.0)));
+ if(Stage==2) { TRY(ckOutputEnsureCapacity(&output,count)); TRY(ckControllerReset(handle)); Stage=3; return; }
+ TRY(ckControllerControl(handle,&output));
+ CHECK(output.mv&&output.mv_count==count);
+ for(unsigned i=0;i<count;++i) CHECK(output.mv[i]>=0&&output.mv[i]<=1000);
+ AveragePV=0; for(unsigned i=0;i<count;++i) { MV[i]=output.mv[i]*0.1f; AveragePV+=PV[i]; } AveragePV/=count; DeltaTMax=*std::max_element(PV,PV+count)-*std::min_element(PV,PV+count);
+}
+
+#undef TRY
+#undef CHECK
