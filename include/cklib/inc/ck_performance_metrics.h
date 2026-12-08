@@ -1,7 +1,7 @@
 #ifndef CKLIB_CK_PERFORMANCE_METRICS_H_
 #define CKLIB_CK_PERFORMANCE_METRICS_H_
 
-#include "cklib/ck_error.h"
+#include "cklib/inc/ck_error.h"
 
 #ifdef __cplusplus
 extern "C" {
