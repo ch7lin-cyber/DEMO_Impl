@@ -1,104 +1,219 @@
 #pragma once
+
 #include "corner_abi/iec_type.h"
 #include "cklib/inc/cklib.h"
 
-namespace IEC {
-namespace DL_SSM_FRC_CTRL_LIB {
-class FB_RELAY_EXCITER : public FUNCTION_BLOCK {
-public:
-    FB_RELAY_EXCITER() = default;
-    ~FB_RELAY_EXCITER() { Stop(); }
-    REAL PV=0, SV=0, HighMV=0, LowMV=0, Hysteresis=1, SampleTime=0.1f; /*VAR_INPUT*/
-     DINT Cycles=1; /*VAR_INPUT*/
-    
-    REAL MV=0; /*VAR_OUTPUT*/
-    
-    DINT Error=0; /*VAR_OUTPUT*/
-    BOOL Done=false; /*VAR_OUTPUT*/
-    void __Init();
-    virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
-private:
-    FB_RELAY_EXCITER(const FB_RELAY_EXCITER&)=delete;
-    FB_RELAY_EXCITER& operator=(const FB_RELAY_EXCITER&)=delete;
-    void Stop();
-    CK_EXCITER handle=nullptr;
-    CK_EXCITER_OUTPUT output={};
-    unsigned count=0;
-    uint64_t sample=0; float ts=0;
-};
+// Stage: 0 = idle, 1 = configure, 2 = prepare, 3 = run, 4 = stop.
+// Preserve IEC member order and types to maintain the interface layout.
+namespace IEC
+{
+    namespace DL_SSM_FRC_CTRL_LIB
+    {
 
-class FB_SRS_EXCITER : public FUNCTION_BLOCK {
-public:
-    FB_SRS_EXCITER() = default;
-    ~FB_SRS_EXCITER() { Stop(); }
-    INT ChannelCount=1; /*VAR_INPUT*/
-     REAL SampleTime=0.1f, TotalTime=0, MinSwitchGap=0; /*VAR_INPUT*/
-     DINT Seed=1; /*VAR_INPUT*/
-     REAL UBias[16]={}, Amplitude[16]={}, TauSelf[16]={}, SignalMin[16]={}, SignalMax[16]={}; /*VAR_INPUT*/
-    
-    REAL MV[16]={}; /*VAR_OUTPUT*/
-    
-    DINT Error=0; /*VAR_OUTPUT*/
-    BOOL Done=false; /*VAR_OUTPUT*/
-    void __Init();
-    virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
-private:
-    FB_SRS_EXCITER(const FB_SRS_EXCITER&)=delete;
-    FB_SRS_EXCITER& operator=(const FB_SRS_EXCITER&)=delete;
-    void Stop();
-    CK_EXCITER handle=nullptr;
-    CK_EXCITER_OUTPUT output={};
-    unsigned count=0;
-    uint64_t sample=0; float ts=0;
-};
+        //----------------------------------------------------------------------------//
+        // FUNCTION_BLOCK FB_RELAY_EXCITER
+        class FB_RELAY_EXCITER : public FUNCTION_BLOCK
+        {
+        public:
+            // Construction and resource ownership
+            FB_RELAY_EXCITER() = default;
+            ~FB_RELAY_EXCITER()
+            {
+                Stop();
+            }
 
-class FB_FRC_CONTROL : public FUNCTION_BLOCK {
-public:
-    FB_FRC_CONTROL() = default;
-    ~FB_FRC_CONTROL() { Stop(); }
-    REAL PV=0, SV=0, Kp=0, Ki=0, Kd=0, Kdd=0, Tf1=0.1f, Tf2=0.1f, Tref=1, A1=0, A2=0; /*VAR_INPUT*/
-     INT Period=10, MVLow=0, MVHigh=0; /*VAR_INPUT*/
-    
-    REAL MV=0; /*VAR_OUTPUT*/
-    
-    DINT Error=0; /*VAR_OUTPUT*/
-    BOOL Done=false; /*VAR_OUTPUT*/
-    void __Init();
-    virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
-private:
-    FB_FRC_CONTROL(const FB_FRC_CONTROL&)=delete;
-    FB_FRC_CONTROL& operator=(const FB_FRC_CONTROL&)=delete;
-    void Stop();
-    CK_CONTROLLER handle=nullptr;
-    CK_OUTPUT output={};
-    unsigned count=0;
-    
-};
+            // VAR_INPUT
+            REAL PV = 0; /*VAR_INPUT*/ // Process value; per-channel for MIMO.
+            REAL SV = 0; /*VAR_INPUT*/ // Setpoint.
+            REAL HighMV = 0; /*VAR_INPUT*/ // Upper relay output [%].
+            REAL LowMV = 0; /*VAR_INPUT*/ // Lower relay output [%].
+            REAL Hysteresis = 1; /*VAR_INPUT*/ // Relay switching hysteresis.
+            REAL SampleTime = 0.1f; /*VAR_INPUT*/ // Excitation sample interval [s].
+            DINT Cycles = 1; /*VAR_INPUT*/ // Requested relay cycles.
 
-class FB_FRC_UT_CONTROL : public FUNCTION_BLOCK {
-public:
-    FB_FRC_UT_CONTROL() = default;
-    ~FB_FRC_UT_CONTROL() { Stop(); }
-    INT ChannelCount=1, Period=10, MVLow=0, MVHigh=0; /*VAR_INPUT*/
-     REAL PV[16]={}, SV=0, AmbientTemp=25, TrackingTime=1; /*VAR_INPUT*/
-     REAL Kp[16]={}, Ki[16]={}, Kd[16]={}, Kdd[16]={}, Tf1[16]={}, Tf2[16]={}, Tref[16]={}, A1[16]={}, A2[16]={}; /*VAR_INPUT*/
-     BOOL EnablePrefilter[16]={}; /*VAR_INPUT*/
-     REAL W1[256]={}, W2[256]={}, W1Inv[256]={}; /*VAR_INPUT*/
-    
-    REAL MV[16]={}, AveragePV=0, DeltaTMax=0; /*VAR_OUTPUT*/
-    
-    DINT Error=0; /*VAR_OUTPUT*/
-    BOOL Done=false; /*VAR_OUTPUT*/
-    void __Init();
-    virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
-private:
-    FB_FRC_UT_CONTROL(const FB_FRC_UT_CONTROL&)=delete;
-    FB_FRC_UT_CONTROL& operator=(const FB_FRC_UT_CONTROL&)=delete;
-    void Stop();
-    CK_CONTROLLER handle=nullptr;
-    CK_OUTPUT output={};
-    unsigned count=0;
-    
-};
-}
+            // VAR_OUTPUT
+            REAL MV = 0; /*VAR_OUTPUT*/ // Manipulated value [%].
+            DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
+            BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
+
+            // BASIC METHOD
+            void __Init();
+            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+
+        private:
+            // Prevent copying of owned CK handles and buffers.
+            FB_RELAY_EXCITER(const FB_RELAY_EXCITER&) = delete;
+            FB_RELAY_EXCITER& operator=(const FB_RELAY_EXCITER&) = delete;
+
+            // Release resources and clear outputs.
+            void Stop();
+
+            // Instance-local CK runtime state (not IEC pins).
+            CK_EXCITER handle = nullptr; // Owned CK instance.
+            CK_EXCITER_OUTPUT output = {}; // CK output buffer.
+            unsigned count = 0; // Active channel count.
+            uint64_t sample = 0; // Sample index.
+            float ts = 0; // Cached sample interval [s].
+        };
+
+        //----------------------------------------------------------------------------//
+        // FUNCTION_BLOCK FB_SRS_EXCITER
+        class FB_SRS_EXCITER : public FUNCTION_BLOCK
+        {
+        public:
+            // Construction and resource ownership
+            FB_SRS_EXCITER() = default;
+            ~FB_SRS_EXCITER()
+            {
+                Stop();
+            }
+
+            // VAR_INPUT
+            INT ChannelCount = 1; /*VAR_INPUT*/ // Active channels (1 to 16).
+            REAL SampleTime = 0.1f; /*VAR_INPUT*/ // Excitation sample interval [s].
+            REAL TotalTime = 0; /*VAR_INPUT*/ // Excitation duration [s].
+            REAL MinSwitchGap = 0; /*VAR_INPUT*/ // Minimum switching interval [s].
+            DINT Seed = 1; /*VAR_INPUT*/ // Random sequence seed.
+            REAL UBias[16] = {}; /*VAR_INPUT*/ // Per-channel output bias [%].
+            REAL Amplitude[16] = {}; /*VAR_INPUT*/ // Per-channel step amplitude.
+            REAL TauSelf[16] = {}; /*VAR_INPUT*/ // Per-channel self time constant [s].
+            REAL SignalMin[16] = {}; /*VAR_INPUT*/ // Minimum excitation output [%].
+            REAL SignalMax[16] = {}; /*VAR_INPUT*/ // Maximum excitation output [%].
+
+            // VAR_OUTPUT
+            REAL MV[16] = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
+            DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
+            BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
+
+            // BASIC METHOD
+            void __Init();
+            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+
+        private:
+            // Prevent copying of owned CK handles and buffers.
+            FB_SRS_EXCITER(const FB_SRS_EXCITER&) = delete;
+            FB_SRS_EXCITER& operator=(const FB_SRS_EXCITER&) = delete;
+
+            // Release resources and clear outputs.
+            void Stop();
+
+            // Instance-local CK runtime state (not IEC pins).
+            CK_EXCITER handle = nullptr; // Owned CK instance.
+            CK_EXCITER_OUTPUT output = {}; // CK output buffer.
+            unsigned count = 0; // Active channel count.
+            uint64_t sample = 0; // Sample index.
+            float ts = 0; // Cached sample interval [s].
+        };
+
+        //----------------------------------------------------------------------------//
+        // FUNCTION_BLOCK FB_FRC_CONTROL
+        class FB_FRC_CONTROL : public FUNCTION_BLOCK
+        {
+        public:
+            // Construction and resource ownership
+            FB_FRC_CONTROL() = default;
+            ~FB_FRC_CONTROL()
+            {
+                Stop();
+            }
+
+            // VAR_INPUT
+            REAL PV = 0; /*VAR_INPUT*/ // Process value; per-channel for MIMO.
+            REAL SV = 0; /*VAR_INPUT*/ // Setpoint.
+            REAL Kp = 0; /*VAR_INPUT*/ // Proportional gain.
+            REAL Ki = 0; /*VAR_INPUT*/ // Integral gain.
+            REAL Kd = 0; /*VAR_INPUT*/ // Derivative gain.
+            REAL Kdd = 0; /*VAR_INPUT*/ // Additional derivative gain parameter.
+            REAL Tf1 = 0.1f; /*VAR_INPUT*/ // First filter time parameter.
+            REAL Tf2 = 0.1f; /*VAR_INPUT*/ // Second filter time parameter.
+            REAL Tref = 1; /*VAR_INPUT*/ // Reference time parameter.
+            REAL A1 = 0; /*VAR_INPUT*/ // FRC coefficient A1.
+            REAL A2 = 0; /*VAR_INPUT*/ // FRC coefficient A2.
+            INT Period = 10; /*VAR_INPUT*/ // Controller period (CK API units).
+            INT MVLow = 0; /*VAR_INPUT*/ // Raw MV lower limit (0 to 1000).
+            INT MVHigh = 0; /*VAR_INPUT*/ // Raw MV upper limit (0 to 1000).
+
+            // VAR_OUTPUT
+            REAL MV = 0; /*VAR_OUTPUT*/ // Manipulated value [%].
+            DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
+            BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
+
+            // BASIC METHOD
+            void __Init();
+            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+
+        private:
+            // Prevent copying of owned CK handles and buffers.
+            FB_FRC_CONTROL(const FB_FRC_CONTROL&) = delete;
+            FB_FRC_CONTROL& operator=(const FB_FRC_CONTROL&) = delete;
+
+            // Release resources and clear outputs.
+            void Stop();
+
+            // Instance-local CK runtime state (not IEC pins).
+            CK_CONTROLLER handle = nullptr; // Owned CK instance.
+            CK_OUTPUT output = {}; // CK output buffer.
+            unsigned count = 0; // Active channel count.
+        };
+
+        //----------------------------------------------------------------------------//
+        // FUNCTION_BLOCK FB_FRC_UT_CONTROL
+        class FB_FRC_UT_CONTROL : public FUNCTION_BLOCK
+        {
+        public:
+            // Construction and resource ownership
+            FB_FRC_UT_CONTROL() = default;
+            ~FB_FRC_UT_CONTROL()
+            {
+                Stop();
+            }
+
+            // VAR_INPUT
+            INT ChannelCount = 1; /*VAR_INPUT*/ // Active channels (1 to 16).
+            INT Period = 10; /*VAR_INPUT*/ // Controller period (CK API units).
+            INT MVLow = 0; /*VAR_INPUT*/ // Raw MV lower limit (0 to 1000).
+            INT MVHigh = 0; /*VAR_INPUT*/ // Raw MV upper limit (0 to 1000).
+            REAL PV[16] = {}; /*VAR_INPUT*/ // Process value; per-channel for MIMO.
+            REAL SV = 0; /*VAR_INPUT*/ // Setpoint.
+            REAL AmbientTemp = 25; /*VAR_INPUT*/ // Ambient temperature.
+            REAL TrackingTime = 1; /*VAR_INPUT*/ // Tracking time parameter.
+            REAL Kp[16] = {}; /*VAR_INPUT*/ // Proportional gain.
+            REAL Ki[16] = {}; /*VAR_INPUT*/ // Integral gain.
+            REAL Kd[16] = {}; /*VAR_INPUT*/ // Derivative gain.
+            REAL Kdd[16] = {}; /*VAR_INPUT*/ // Additional derivative gain parameter.
+            REAL Tf1[16] = {}; /*VAR_INPUT*/ // First filter time parameter.
+            REAL Tf2[16] = {}; /*VAR_INPUT*/ // Second filter time parameter.
+            REAL Tref[16] = {}; /*VAR_INPUT*/ // Reference time parameter.
+            REAL A1[16] = {}; /*VAR_INPUT*/ // FRC coefficient A1.
+            REAL A2[16] = {}; /*VAR_INPUT*/ // FRC coefficient A2.
+            BOOL EnablePrefilter[16] = {}; /*VAR_INPUT*/ // Per-channel prefilter enable.
+            REAL W1[256] = {}; /*VAR_INPUT*/ // Coupling matrix W1; active size N*N.
+            REAL W2[256] = {}; /*VAR_INPUT*/ // Coupling matrix W2; active size N*N.
+            REAL W1Inv[256] = {}; /*VAR_INPUT*/ // Inverse matrix W1; active size N*N.
+
+            // VAR_OUTPUT
+            REAL MV[16] = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
+            REAL AveragePV = 0; /*VAR_OUTPUT*/ // Mean PV across active channels.
+            REAL DeltaTMax = 0; /*VAR_OUTPUT*/ // Maximum PV minus minimum PV.
+            DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
+            BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
+
+            // BASIC METHOD
+            void __Init();
+            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+
+        private:
+            // Prevent copying of owned CK handles and buffers.
+            FB_FRC_UT_CONTROL(const FB_FRC_UT_CONTROL&) = delete;
+            FB_FRC_UT_CONTROL& operator=(const FB_FRC_UT_CONTROL&) = delete;
+
+            // Release resources and clear outputs.
+            void Stop();
+
+            // Instance-local CK runtime state (not IEC pins).
+            CK_CONTROLLER handle = nullptr; // Owned CK instance.
+            CK_OUTPUT output = {}; // CK output buffer.
+            unsigned count = 0; // Active channel count.
+        };
+    }
 }
