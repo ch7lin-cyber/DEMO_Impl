@@ -10,16 +10,12 @@
  * to get access to the core functionality.
  */
 
-#include "cklib/ck_performance_metrics.h"
-#include "cklib/ck_controller.h"
-#include "cklib/ck_exciter.h"
-#include "cklib/ck_algorithm_provider.h"
-#include "cklib/dt_auto_tune.h"
-#include "cklib/dt_2z2p_pidd_controller.h"
-#include "cklib/dt_pid_controller.h"
-#include "cklib/dt_srs_exciter.h"
-#include "cklib/dt_relay_exciter.h"
-#include "cklib/dt_mode_transform_controller.h"
+#include "cklib/inc/ck_performance_metrics.h"
+#include "cklib/inc/ck_control_loop.h"
+#include "cklib/inc/dt_auto_tune.h"
+#include "cklib/inc/dt_on_off_controller.h"
+#include "cklib/inc/dt_pid_fb_controller.h"
+#include "cklib/inc/dt_pid_controller.h"
 
 
 #endif  // CKLIB_CKLIB_H_
