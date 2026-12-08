@@ -36,9 +36,12 @@ namespace IEC
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
             BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
 
+            // VAR_IN_OUT
+            INT* Stage = nullptr; /*VAR_IN_OUT*/
+
             // BASIC METHOD
             void __Init();
-            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+            virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
 
         private:
             // Prevent copying of owned CK handles and buffers.
@@ -85,9 +88,12 @@ namespace IEC
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
             BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
 
+            // VAR_IN_OUT
+            INT* Stage = nullptr; /*VAR_IN_OUT*/
+
             // BASIC METHOD
             void __Init();
-            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+            virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
 
         private:
             // Prevent copying of owned CK handles and buffers.
@@ -138,9 +144,12 @@ namespace IEC
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
             BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
 
+            // VAR_IN_OUT
+            INT* Stage = nullptr; /*VAR_IN_OUT*/
+
             // BASIC METHOD
             void __Init();
-            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+            virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
 
         private:
             // Prevent copying of owned CK handles and buffers.
@@ -198,9 +207,12 @@ namespace IEC
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
             BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
 
+            // VAR_IN_OUT
+            INT* Stage = nullptr; /*VAR_IN_OUT*/
+
             // BASIC METHOD
             void __Init();
-            virtual void __Process(INT& Stage /*VAR_IN_OUT*/);
+            virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
 
         private:
             // Prevent copying of owned CK handles and buffers.

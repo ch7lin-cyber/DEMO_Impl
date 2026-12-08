@@ -36,7 +36,7 @@ namespace
     }
 }
 
-// API error handling: zero outputs, release resources and request Stage 4.
+// API error handling: zero outputs, release resources and request Stage_ 4.
 #define TRY(x)                         \
     do                                 \
     {                                  \
@@ -44,7 +44,7 @@ namespace
         if (Error != CK_NO_ERR)         \
         {                              \
             Stop();                    \
-            Stage = 4;                 \
+            Stage_ = 4;                 \
             return;                    \
         }                              \
     } while (0)
@@ -55,7 +55,7 @@ namespace
         {                              \
             Error = CK_ERROR_INVALID_PARAMETER; \
             Stop();                    \
-            Stage = 4;                 \
+            Stage_ = 4;                 \
             return;                    \
         }                              \
     } while (0)
@@ -85,17 +85,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Init()
 
 // Execute one stage per invocation; caller supplies the configured time base.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
-    INT& Stage /*VAR_IN_OUT*/)
+    INT& Stage_ /*VAR_IN_OUT*/)
 {
+    // Bind the Corner VAR_IN_OUT reference for this invocation.
+    Stage = &Stage_;
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
-    if (Stage == 0 || Stage == 4)
+    if (Stage_ == 0 || Stage_ == 4)
     {
         Stop();
-        Stage = 0;
+        Stage_ = 0;
         return;
     }
     //------stage 1: validate inputs, create instance and set parameters------//
-    if (Stage == 1)
+    if (Stage_ == 1)
     {
         Stop();
         Error = 0;
@@ -111,19 +113,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
         TRY(ckExciterSetFloatParam(handle, DT_RELAY_EXCITER_PARAM_HIGH_MV, HighMV));
         TRY(ckExciterSetFloatParam(handle, DT_RELAY_EXCITER_PARAM_LOW_MV, LowMV));
         TRY(ckExciterSetFloatParam(handle, DT_RELAY_EXCITER_PARAM_HYSTERESIS, Hysteresis));
-        Stage = 2;
+        Stage_ = 2;
         return;
     }
     CHECK(handle);
     //------stage 2: allocate output buffer and prepare algorithm------//
-    if (Stage == 2)
+    if (Stage_ == 2)
     {
         TRY(ckExciterOutputEnsureCapacity(&output, count));
         TRY(ckExciterStart(handle));
-        Stage = 3;
+        Stage_ = 3;
         return;
     }
-    CHECK(Stage == 3);
+    CHECK(Stage_ == 3);
     CHECK(valid(PV));
     float feedback = PV;
     // Sample index and elapsed time are derived from the configured interval.
@@ -135,7 +137,7 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
     {
         Done = true;
         Stop();
-        Stage = 4;
+        Stage_ = 4;
         return;
     }
     CHECK(output.state == CK_EXCITER_STATE_RUNNING && output.signal && output.signal_count == count);
@@ -167,17 +169,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Init()
 
 // Execute one stage per invocation; caller supplies the configured time base.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
-    INT& Stage /*VAR_IN_OUT*/)
+    INT& Stage_ /*VAR_IN_OUT*/)
 {
+    // Bind the Corner VAR_IN_OUT reference for this invocation.
+    Stage = &Stage_;
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
-    if (Stage == 0 || Stage == 4)
+    if (Stage_ == 0 || Stage_ == 4)
     {
         Stop();
-        Stage = 0;
+        Stage_ = 0;
         return;
     }
     //------stage 1: validate inputs, create instance and set parameters------//
-    if (Stage == 1)
+    if (Stage_ == 1)
     {
         Stop();
         Error = 0;
@@ -198,19 +202,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
         TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_TAU_SELF_S_BY_CHANNEL, TauSelf, count));
         TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MIN_BY_CHANNEL, SignalMin, count));
         TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MAX_BY_CHANNEL, SignalMax, count));
-        Stage = 2;
+        Stage_ = 2;
         return;
     }
     CHECK(handle);
     //------stage 2: allocate output buffer and prepare algorithm------//
-    if (Stage == 2)
+    if (Stage_ == 2)
     {
         TRY(ckExciterOutputEnsureCapacity(&output, count));
         TRY(ckExciterStart(handle));
-        Stage = 3;
+        Stage_ = 3;
         return;
     }
-    CHECK(Stage == 3);
+    CHECK(Stage_ == 3);
     // Sample index and elapsed time are derived from the configured interval.
     CK_EXCITER_INPUT input = {CK_EXCITER_INPUT_VID, sizeof(input), sample, double(sample)*ts, nullptr, 0};
     //------stage 3: execute one excitation sample------//
@@ -220,7 +224,7 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
     {
         Done = true;
         Stop();
-        Stage = 4;
+        Stage_ = 4;
         return;
     }
     CHECK(output.state == CK_EXCITER_STATE_RUNNING && output.signal && output.signal_count == count);
@@ -251,17 +255,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Init()
 
 // Execute one stage per invocation; caller supplies the configured time base.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
-    INT& Stage /*VAR_IN_OUT*/)
+    INT& Stage_ /*VAR_IN_OUT*/)
 {
+    // Bind the Corner VAR_IN_OUT reference for this invocation.
+    Stage = &Stage_;
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
-    if (Stage == 0 || Stage == 4)
+    if (Stage_ == 0 || Stage_ == 4)
     {
         Stop();
-        Stage = 0;
+        Stage_ = 0;
         return;
     }
     //------stage 1: validate inputs, create instance and set parameters------//
-    if (Stage == 1)
+    if (Stage_ == 1)
     {
         Stop();
         Error = 0;
@@ -294,11 +300,11 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
             TRY(ckControllerSetUIntParam(handle, DT_FRC_PARAM_MV_LIMIT_HIGH, MVHigh));
             TRY(ckControllerSetUIntParam(handle, DT_FRC_PARAM_PERIOD, Period));
         }
-        Stage = 2;
+        Stage_ = 2;
         return;
     }
-    // Stage 2/3: refresh live PV and SV before reset or control.
-    CHECK(handle && (Stage == 2 || Stage == 3));
+    // Stage_ 2/3: refresh live PV and SV before reset or control.
+    CHECK(handle && (Stage_ == 2 || Stage_ == 3));
     CHECK(q16(SV));
     for (unsigned i = 0; i < count; ++i)
     {
@@ -308,11 +314,11 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
     // FRC PV and SV use Q16.16 fixed-point representation.
     TRY(ckControllerSetIntParam(handle, DT_FRC_PARAM_SV, static_cast<int32_t>(SV*65536.0)));
     //------stage 2: allocate output buffer and prepare algorithm------//
-    if (Stage == 2)
+    if (Stage_ == 2)
     {
         TRY(ckOutputEnsureCapacity(&output, count));
         TRY(ckControllerReset(handle));
-        Stage = 3;
+        Stage_ = 3;
         return;
     }
     //------stage 3: execute one control step and publish MV------//
@@ -347,17 +353,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Init()
 
 // Execute one stage per invocation; caller supplies the configured time base.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
-    INT& Stage /*VAR_IN_OUT*/)
+    INT& Stage_ /*VAR_IN_OUT*/)
 {
+    // Bind the Corner VAR_IN_OUT reference for this invocation.
+    Stage = &Stage_;
     //------stage 0 / 4: idle or stop; clear MV and release resources------//
-    if (Stage == 0 || Stage == 4)
+    if (Stage_ == 0 || Stage_ == 4)
     {
         Stop();
-        Stage = 0;
+        Stage_ = 0;
         return;
     }
     //------stage 1: validate inputs, create instance and set parameters------//
-    if (Stage == 1)
+    if (Stage_ == 1)
     {
         Stop();
         Error = 0;
@@ -400,11 +408,11 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
             TRY(ckControllerSetUIntParam(handle, DT_FRC_UT_PARAM_MV_LIMIT_HIGH, MVHigh));
             TRY(ckControllerSetUIntParam(handle, DT_FRC_UT_PARAM_PERIOD, Period));
         }
-        Stage = 2;
+        Stage_ = 2;
         return;
     }
-    // Stage 2/3: refresh live PV and SV before reset or control.
-    CHECK(handle && (Stage == 2 || Stage == 3));
+    // Stage_ 2/3: refresh live PV and SV before reset or control.
+    CHECK(handle && (Stage_ == 2 || Stage_ == 3));
     CHECK(q16(SV));
     for (unsigned i = 0; i < count; ++i)
     {
@@ -415,11 +423,11 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
     // Existing FRC-UT contract: SV uses 0.1 degree/unit, PV uses Q16.16.
     TRY(ckControllerSetIntParam(handle, DT_FRC_UT_PARAM_SV, static_cast<int32_t>(SV*10.0)));
     //------stage 2: allocate output buffer and prepare algorithm------//
-    if (Stage == 2)
+    if (Stage_ == 2)
     {
         TRY(ckOutputEnsureCapacity(&output, count));
         TRY(ckControllerReset(handle));
-        Stage = 3;
+        Stage_ = 3;
         return;
     }
     //------stage 3: execute one control step and publish MV------//
