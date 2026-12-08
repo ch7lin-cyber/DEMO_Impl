@@ -14,8 +14,8 @@
  * ckControllerSetFloatParam().
  */
 
-#include "cklib/ck_control_type.h"
-#include "cklib/ck_controller.h"
+#include "cklib/inc/ck_control_type.h"
+#include "cklib/inc/ck_controller.h"
 
 #ifdef __cplusplus
 extern "C" {
