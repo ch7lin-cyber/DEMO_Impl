@@ -9,7 +9,7 @@
  * prototypes to create and manage an auto-tune instance.
  */
 
-#include "cklib/ck_auto_tune.h"
+#include "cklib/inc/ck_auto_tune.h"
 
 #ifdef __cplusplus
 extern "C" {
