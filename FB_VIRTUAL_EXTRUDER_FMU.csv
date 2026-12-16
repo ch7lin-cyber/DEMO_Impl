@@ -1,19 +1,20 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
 VAR_INPUT,MV,,ARRAY [0..3] OF REAL,,MV percent 0..100
-VAR_INPUT,InitialTemperature,,ARRAY [0..3] OF REAL,,Initial temperature default 25 each
+VAR_INPUT,InitialTemperature,,ARRAY [0..3] OF REAL,,Initial temperature supplied by caller
 VAR_INPUT,AmbientTemperature,,REAL,25,Ambient temperature
 VAR_INPUT,SampleTime,,REAL,0.1,Seconds per step
-VAR_INPUT,C,,ARRAY [0..3] OF REAL,"[139.734207,136.297470,133.572998,136.821075]",C identified model parameter
-VAR_INPUT,GEnv0,,ARRAY [0..3] OF REAL,"[0.292769551,0.321532309,0.273033500,0.286427557]",GEnv0 identified model parameter
-VAR_INPUT,GEnv1,,ARRAY [0..3] OF REAL,"[0.0026901816,0.00320969895,0.00293778442,0.00279881922]",GEnv1 identified model parameter
-VAR_INPUT,Eta,,ARRAY [0..3] OF REAL,"[0.860476613,0.835740685,0.879564524,0.854905903]",Eta identified model parameter
-VAR_INPUT,Sigma,,ARRAY [0..3] OF REAL,"[2.8450986e-10,3.2176653e-10,2.7701369e-10,2.83709473e-10]",Sigma identified model parameter
-VAR_INPUT,GDiskI,,ARRAY [0..3] OF REAL,"[0.249323860,0.256132662,0.197761536,0.217626929]",GDiskI identified model parameter
-VAR_INPUT,GMat,,ARRAY [0..15] OF REAL,"[0.0,0.0801221058,0.0835365951,1.55661511,0.235277623,0.0,0.136311576,0.179451242,0.102308840,0.0484037511,0.0,0.164688990,1.61563921,0.113892950,0.220945463,0.0]",GMat identified model parameter
-VAR_INPUT,CDisk,,REAL,273.378693,CDisk identified model parameter
-VAR_INPUT,GDiskEnv,,REAL,0.345130414,GDiskEnv identified model parameter
-VAR_INPUT,CEnv,,REAL,964.007446,CEnv identified model parameter
-VAR_INPUT,GRoom,,REAL,2.10035324,GRoom identified model parameter
+VAR_INPUT,UseDefaultParameters,,BOOL,TRUE,Use built-in model parameters at Stage 1
+VAR_INPUT,C,,ARRAY [0..3] OF REAL,,C identified model parameter
+VAR_INPUT,GEnv0,,ARRAY [0..3] OF REAL,,GEnv0 identified model parameter
+VAR_INPUT,GEnv1,,ARRAY [0..3] OF REAL,,GEnv1 identified model parameter
+VAR_INPUT,Eta,,ARRAY [0..3] OF REAL,,Eta identified model parameter
+VAR_INPUT,Sigma,,ARRAY [0..3] OF REAL,,Sigma identified model parameter
+VAR_INPUT,GDiskI,,ARRAY [0..3] OF REAL,,GDiskI identified model parameter
+VAR_INPUT,GMat,,ARRAY [0..15] OF REAL,,GMat identified model parameter
+VAR_INPUT,CDisk,,REAL,,CDisk identified model parameter
+VAR_INPUT,GDiskEnv,,REAL,,GDiskEnv identified model parameter
+VAR_INPUT,CEnv,,REAL,,CEnv identified model parameter
+VAR_INPUT,GRoom,,REAL,,GRoom identified model parameter
 VAR_OUTPUT,PV,,ARRAY [0..3] OF REAL,,Simulated temperature
 VAR_OUTPUT,DiskTemperature,,REAL,0,Disk temperature
 VAR_OUTPUT,EnvironmentTemperature,,REAL,0,Environment temperature

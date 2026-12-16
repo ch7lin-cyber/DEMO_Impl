@@ -54,6 +54,68 @@ namespace
         }
         return out;
     }
+    // Stage 1 parameter snapshot; never modifies IEC VAR_INPUT members.
+    struct ModelParameters
+    {
+        double C[4];
+        double GEnv0[4];
+        double GEnv1[4];
+        double Eta[4];
+        double Sigma[4];
+        double GDiskI[4];
+        double GMat[16];
+        double CDisk;
+        double GDiskEnv;
+        double CEnv;
+        double GRoom;
+    };
+
+    const ModelParameters DefaultParameters =
+    {
+        {139.734207, 136.297470, 133.572998, 136.821075}, // C
+        {0.292769551, 0.321532309, 0.273033500, 0.286427557}, // GEnv0
+        {0.0026901816, 0.00320969895, 0.00293778442, 0.00279881922}, // GEnv1
+        {0.860476613, 0.835740685, 0.879564524, 0.854905903}, // Eta
+        {2.8450986e-10, 3.2176653e-10, 2.7701369e-10, 2.83709473e-10}, // Sigma
+        {0.249323860, 0.256132662, 0.197761536, 0.217626929}, // GDiskI
+        {0.0, 0.0801221058, 0.0835365951, 1.55661511, 0.235277623, 0.0, 0.136311576, 0.179451242, 0.102308840, 0.0484037511, 0.0, 0.164688990, 1.61563921, 0.113892950, 0.220945463, 0.0}, // GMat
+        273.378693, // CDisk
+        0.345130414, // GDiskEnv
+        964.007446, // CEnv
+        2.10035324, // GRoom
+    };
+
+    ModelParameters SelectParameters(const FB_VIRTUAL_EXTRUDER_FMU& fb)
+    {
+        if (fb.UseDefaultParameters)
+            return DefaultParameters;
+
+        ModelParameters p{};
+        for (unsigned i=0; i<4; ++i) p.C[i]=fb.C[i];
+        for (unsigned i=0; i<4; ++i) p.GEnv0[i]=fb.GEnv0[i];
+        for (unsigned i=0; i<4; ++i) p.GEnv1[i]=fb.GEnv1[i];
+        for (unsigned i=0; i<4; ++i) p.Eta[i]=fb.Eta[i];
+        for (unsigned i=0; i<4; ++i) p.Sigma[i]=fb.Sigma[i];
+        for (unsigned i=0; i<4; ++i) p.GDiskI[i]=fb.GDiskI[i];
+        for (unsigned i=0; i<16; ++i) p.GMat[i]=fb.GMat[i];
+        p.CDisk=fb.CDisk;
+        p.GDiskEnv=fb.GDiskEnv;
+        p.CEnv=fb.CEnv;
+        p.GRoom=fb.GRoom;
+        return p;
+    }
+
+    void ValidateParameters(const ModelParameters& p)
+    {
+        const auto positive=[](double v) { return std::isfinite(v)&&v>0; };
+        const auto nonnegative=[](double v) { return std::isfinite(v)&&v>=0; };
+        require(positive(p.CDisk)&&positive(p.CEnv)&&nonnegative(p.GDiskEnv)&&nonnegative(p.GRoom),InvalidInput);
+        for (unsigned i=0;i<4;++i)
+            require(positive(p.C[i])&&nonnegative(p.GEnv0[i])&&nonnegative(p.GEnv1[i])&&
+                    nonnegative(p.Eta[i])&&nonnegative(p.Sigma[i])&&nonnegative(p.GDiskI[i]),InvalidInput);
+        for (double v:p.GMat) require(nonnegative(v),InvalidInput);
+    }
+
     std::atomic<unsigned long> instanceId{0};
 }
 
@@ -166,24 +228,24 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
         throw Failure{UnsupportedPlatform};
 #endif
     }
-    void configure(const FB_VIRTUAL_EXTRUDER_FMU& fb)
+    void configure(const FB_VIRTUAL_EXTRUDER_FMU& fb, const ModelParameters& p)
     {
         for(unsigned i=0;i<4;++i)
         {
-            set(indexed("C",i),fb.C[i]);
-            set(indexed("G_env0",i),fb.GEnv0[i]);
-            set(indexed("G_env1",i),fb.GEnv1[i]);
-            set(indexed("eta",i),fb.Eta[i]);
-            set(indexed("sigma",i),fb.Sigma[i]);
-            set(indexed("G_disk_i",i),fb.GDiskI[i]);
+            set(indexed("C",i),p.C[i]);
+            set(indexed("G_env0",i),p.GEnv0[i]);
+            set(indexed("G_env1",i),p.GEnv1[i]);
+            set(indexed("eta",i),p.Eta[i]);
+            set(indexed("sigma",i),p.Sigma[i]);
+            set(indexed("G_disk_i",i),p.GDiskI[i]);
             for(unsigned j=0;j<4;++j)
-                set("G_mat["+std::to_string(i+1)+","+std::to_string(j+1)+"]",fb.GMat[i*4+j]);
+                set("G_mat["+std::to_string(i+1)+","+std::to_string(j+1)+"]",p.GMat[i*4+j]);
             set(indexed("initial_temperature",i),fb.InitialTemperature[i]);
         }
-        set("C_disk",fb.CDisk);
-        set("G_disk_env",fb.GDiskEnv);
-        set("C_env",fb.CEnv);
-        set("G_room",fb.GRoom);
+        set("C_disk",p.CDisk);
+        set("G_disk_env",p.GDiskEnv);
+        set("C_env",p.CEnv);
+        set("G_room",p.GRoom);
         set("ambient_temperature",fb.AmbientTemperature);
         const double zero[4]={};
         check(setReal(component,mv,4,zero));
@@ -231,21 +293,21 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             Stop();
             return;
         case 1:
+        {
             Stop();
             Error=0;
             SimulationTime=0;
             require(std::isfinite(SampleTime)&&SampleTime>0&&std::isfinite(AmbientTemperature),InvalidInput);
             for(unsigned i=0;i<4;++i) require(std::isfinite(InitialTemperature[i]),InvalidInput);
-            require(CDisk>0 && CEnv>0 && GDiskEnv>=0 && GRoom>=0,InvalidInput);
-            for(unsigned i=0;i<4;++i)
-                require(C[i]>0 && GEnv0[i]>=0 && GEnv1[i]>=0 && Eta[i]>=0 && Sigma[i]>=0 && GDiskI[i]>=0,InvalidInput);
-            for(unsigned i=0;i<16;++i) require(GMat[i]>=0,InvalidInput);
+            const ModelParameters parameters=SelectParameters(*this);
+            ValidateParameters(parameters);
             context=new Context();
             context->dt=SampleTime;
             context->load();
-            context->configure(*this);
+            context->configure(*this,parameters);
             Stage_=2;
             return;
+        }
         case 2:
             require(context&&!context->initialized,InvalidStage);
             check(context->setup(context->component,fmi2False,0,0,fmi2False,0));

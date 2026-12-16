@@ -23,10 +23,13 @@ IEC arrays are 0..3, FMI names are 1..4. MV is percent 0..100, temperature is in
 SampleTime is seconds, latched in Stage 1 (default 0.1). Schedule Stage 3 exactly once
 per configured sample interval. No internal wall-clock scheduler. AmbientTemperature
 and InitialTemperature are latched in Stage 1. The 44 identified thermal parameters
-are exposed as 11 IEC inputs (44 REAL elements), initialized to arm_fmu_test.cpp values.
+are exposed as 11 IEC inputs (44 REAL elements), selected at Stage 1 by UseDefaultParameters (default TRUE).
+TRUE selects the private CPP constants from arm_fmu_test.cpp; FALSE selects the 44 IEC input values.
+The selected snapshot is validated before loading the FMU. IEC input members are never overwritten.
+InitialTemperature is supplied by the caller in both modes; explicitly set all four values to 25 for the reference test.
 GMat is row-major: index i*4+j maps to G_mat[i+1,j+1]. All are applied only at Stage 1.
 Capacity must be positive; other physical coefficients must be nonnegative and finite.
-Array defaults in the CSV use bracket syntax; verify Corner imports them correctly.
+All model parameter CSV Initial Value fields are blank; no array initializer syntax is used.
 The FMU XML defaults differ from these identified values.
 
 Stage 0 idle/free; 1 load/instantiate/configure; 2 setup/init/read initial PV;
@@ -42,7 +45,7 @@ Do not use as a physical safety controller.
 
 ## Acceptance test
 
-Stage 1 -> 2 -> 3, initial temperature [25,25,25,25], ambient 25, SampleTime 0.1.
+UseDefaultParameters TRUE, Stage 1 -> 2 -> 3, initial temperature [25,25,25,25], ambient 25, SampleTime 0.1.
 Set MV [100,0,0,0], call Stage 3 ten times; SimulationTime approximately 1.0,
 PV[0] should increase, all outputs finite. Stage 4 -> 0; restart and compare.
 Compare against the standalone arm_fmu_test.cpp using the same model and inputs.
