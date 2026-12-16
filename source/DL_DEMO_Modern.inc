@@ -1,6 +1,6 @@
 #include <cmath>
 #include <algorithm>
-using namespace IEC::DL_SSM_CTRL_LIB;
+using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 namespace {
 bool valid(float x) { return std::isfinite(x); }
 bool pct(float x) { return valid(x)&&x>=0&&x<=100; }

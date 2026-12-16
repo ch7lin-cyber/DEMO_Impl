@@ -8,7 +8,7 @@
 
 namespace IEC
 {
-	namespace DL_SSM_CTRL_LIB
+	namespace DL_SSM_CTRL_FMU_LIB
 	{
 
 

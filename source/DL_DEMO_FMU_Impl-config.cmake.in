@@ -11,8 +11,8 @@ if(NOT TARGET newlib)
     set_target_properties(newlib PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_LIST_DIR}/../../lib/libout.a)
 endif()
 
-include("${CMAKE_CURRENT_LIST_DIR}/DL_DEMO_Impl-targets.cmake")
-check_required_components("DL_DEMO_Impl-targets")
+include("${CMAKE_CURRENT_LIST_DIR}/DL_DEMO_FMU_Impl-targets.cmake")
+check_required_components("DL_DEMO_FMU_Impl-targets")
 
 
 

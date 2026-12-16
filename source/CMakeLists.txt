@@ -1,19 +1,19 @@
 find_package(Corner REQUIRED)
 
-add_library(DL_DEMO_Impl STATIC "")
+add_library(DL_DEMO_FMU_Impl STATIC "")
 if(DEMO_MODERN_API)
-  target_compile_definitions(DL_DEMO_Impl PUBLIC DEMO_MODERN_API)
+  target_compile_definitions(DL_DEMO_FMU_Impl PUBLIC DEMO_MODERN_API)
 endif()
 
 
 if(WIN32)
-        target_link_libraries(DL_DEMO_Impl
+        target_link_libraries(DL_DEMO_FMU_Impl
                 PUBLIC
                 $<BUILD_INTERFACE:Corner::corner>
                 cklib
         )
 else()
-        target_link_libraries(DL_DEMO_Impl
+        target_link_libraries(DL_DEMO_FMU_Impl
                 PUBLIC
                 $<BUILD_INTERFACE:Corner::corner>
                 cklib
@@ -23,23 +23,23 @@ else()
 endif()
 
 
-target_sources(DL_DEMO_Impl
+target_sources(DL_DEMO_FMU_Impl
         PRIVATE
-        DL_DEMO_Impl.cpp
+        DL_DEMO_FMU_Impl.cpp
 )
 
-target_include_directories(DL_DEMO_Impl
+target_include_directories(DL_DEMO_FMU_Impl
         PRIVATE
         ${PROJECT_SOURCE_DIR}/include
         ${PROJECT_SOURCE_DIR}/include/cklib/inc
 )
 if(WIN32)
-        target_compile_options(DL_DEMO_Impl
+        target_compile_options(DL_DEMO_FMU_Impl
                 PRIVATE
                 -fPIC
         )
 else()
-        target_compile_options(DL_DEMO_Impl
+        target_compile_options(DL_DEMO_FMU_Impl
                 PRIVATE
                 -fPIC
 #2026/05/07 del ch
@@ -55,7 +55,7 @@ install(
         DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/"
 )
 
-set(INSTALL_TARGET DL_DEMO_Impl)
+set(INSTALL_TARGET DL_DEMO_FMU_Impl)
 
 target_include_directories(${INSTALL_TARGET}
         INTERFACE
@@ -117,5 +117,5 @@ install(EXPORT ${INSTALL_TARGET}-targets
 # 20250728 add ch
 install(
         DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../bin/packages"
-        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_CTRL_LIB/content/bin"
+        DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../bin/DL_SSM_CTRL_FMU_LIB/content/bin"
 )

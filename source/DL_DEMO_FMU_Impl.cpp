@@ -1,5 +1,5 @@
 #ifndef DEMO_MODERN_API
-#include "DL_DEMO_Impl.h"
+#include "DL_DEMO_FMU_Impl.h"
 #include <stdint.h>
 
 using namespace IEC;
@@ -93,7 +93,7 @@ CK_ERROR set_controller_param(CK_CONTROLLER controller, float step_time) {
 //----------------------------------------------------------------------------//
 
 // FUNCTION_BLOCK FB_PID_CONTROL
-void IEC::DL_SSM_CTRL_LIB::FB_PID_CONTROL::__Init()
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_CONTROL::__Init()
 {
 	PID_controlAction = CK_CONTROL_ACTION_HEAT;
 	PID_mode = 0;
@@ -125,7 +125,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_PID_CONTROL::__Init()
 	PID_period = 10; // [10ms] 
 	PID_disCompSwitch = 0;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_PID_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_CONTROL::__Process(
     INT& PID_stage /*VAR_IN_OUT*/)
 {
 
@@ -215,7 +215,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_PID_CONTROL::__Process(
 //------------------------------------------------------------------------------------//
 
 // FUNCTION_BLOCK FB_PID_FB_CONTROL
-void IEC::DL_SSM_CTRL_LIB::FB_PID_FB_CONTROL::__Init()
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_FB_CONTROL::__Init()
 {
 	PID_controlAction = CK_CONTROL_ACTION_HEAT;
 	PID_mode = 0;
@@ -247,7 +247,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_PID_FB_CONTROL::__Init()
 	PID_period = 2; // [10ms] 
 	PID_disCompSwitch = 0;
 }
-void IEC::DL_SSM_CTRL_LIB::FB_PID_FB_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_FB_CONTROL::__Process(
     INT& PID_stage /*VAR_IN_OUT*/)
 {
 
@@ -353,7 +353,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_PID_FB_CONTROL::__Process(
 
 //----------------------------------------------------------------------------//
 // FUNCTION_BLOCK FB_AT
-void IEC::DL_SSM_CTRL_LIB::FB_AT::__Init()
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_AT::__Init()
 {
 	AT_controlAction = CK_CONTROL_ACTION_HEAT;
     SV = 0;
@@ -376,7 +376,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_AT::__Init()
 }
 
 
-void IEC::DL_SSM_CTRL_LIB::FB_AT::__Process(INT& AT_stage /*VAR_IN_OUT*/ )
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_AT::__Process(INT& AT_stage /*VAR_IN_OUT*/ )
 {
     uint32_t pbTemp=0, tiTemp=0, tdTemp=0;
     uint32_t alphaTemp=0, betaTemp=0, gammaTemp=0, ipreloadTemp=0;
@@ -462,7 +462,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_AT::__Process(INT& AT_stage /*VAR_IN_OUT*/ )
 
 //----------------------------------------------------------------------------// 
 // FUNCTION_BLOCK FB_ON_OFF_CONTROL
-void IEC::DL_SSM_CTRL_LIB::FB_ON_OFF_CONTROL::__Init()
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_ON_OFF_CONTROL::__Init()
 {
 	onOff_controlAction = CK_CONTROL_ACTION_HEAT; 
     SV = 300 ;
@@ -485,7 +485,7 @@ void IEC::DL_SSM_CTRL_LIB::FB_ON_OFF_CONTROL::__Init()
     
     
 }
-void IEC::DL_SSM_CTRL_LIB::FB_ON_OFF_CONTROL::__Process(
+void IEC::DL_SSM_CTRL_FMU_LIB::FB_ON_OFF_CONTROL::__Process(
     INT& onOff_stage /*VAR_IN_OUT*/)
 {
   /*
@@ -541,6 +541,6 @@ void IEC::DL_SSM_CTRL_LIB::FB_ON_OFF_CONTROL::__Process(
 
 
 #else
-#include "DL_DEMO_Impl.h"
+#include "DL_DEMO_FMU_Impl.h"
 #include "DL_DEMO_Modern.inc"
 #endif
