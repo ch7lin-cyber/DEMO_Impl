@@ -1,0 +1,12 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,MV,,ARRAY [0..3] OF REAL,,MV percent 0..100
+VAR_INPUT,InitialTemperature,,ARRAY [0..3] OF REAL,,Initial temperature default 25 each
+VAR_INPUT,AmbientTemperature,,REAL,25,Ambient temperature
+VAR_INPUT,SampleTime,,REAL,0.1,Seconds per step
+VAR_OUTPUT,PV,,ARRAY [0..3] OF REAL,,Simulated temperature
+VAR_OUTPUT,DiskTemperature,,REAL,0,Disk temperature
+VAR_OUTPUT,EnvironmentTemperature,,REAL,0,Environment temperature
+VAR_OUTPUT,SimulationTime,,REAL,0,Simulation seconds
+VAR_OUTPUT,Error,,DINT,0,Error code
+VAR_OUTPUT,Ready,,BOOL,FALSE,Instance initialized
+VAR_IN_OUT,Stage,,INT,0,Stage 0..4

@@ -1,546 +1,281 @@
-#ifndef DEMO_MODERN_API
 #include "DL_DEMO_FMU_Impl.h"
-#include <stdint.h>
-
-using namespace IEC;
-
-
-//CK_ERROR set_auto_tune_param(CK_AUTO_TUNE autotune);
-//CK_ERROR set_controller_param(CK_CONTROLLER controller, float step_time);
-
-/*
-void print_applied_parameters(CK_CONTROLLER controller) {
-    uint32_t pb = 0;
-    uint32_t ti = 0;
-    uint32_t td = 0;
-    uint32_t ipreload = 0;
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_PB, &pb);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_TI, &ti);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_TD, &td);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_IPRELOAD, &ipreload);
-}
-*/
-/* 
-CK_ERROR set_auto_tune_param(CK_AUTO_TUNE autotune) {
-    (ckAutoTuneSetIntParam(autotune, DT_AUTO_TUNE_PARAM_SV, 1000));
-
-    (ckAutoTuneSetEnumParam(autotune, DT_AUTO_TUNE_PARAM_CONTROL_ACTION, CK_CONTROL_ACTION_HEAT));
-
-    (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_MV1_LIMIT_HIGH, 1000));
-    (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_MV2_LIMIT_HIGH, 1000));
-    (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_SV_RATIO, 100));
-    (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_PB_RATIO, 100));
-    (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_TI_RATIO, 100));
-
-    return CK_NO_ERR;
-}
-*/
-
-CK_ERROR get_pid_param(CK_CONTROLLER controller, uint32_t * pb_,
-                             uint32_t * ti_, uint32_t * td_, uint32_t * alpha_, uint32_t * beta_, uint32_t * gamma_, uint32_t * ipreload_)
-{
-
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_PB, pb_);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_TI, ti_);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_TD, td_);
-
-
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_ALPHA, alpha_);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_BETA, beta_);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_GAMMA, gamma_);
-    ckControllerGetUIntParam(controller, DT_PID_PARAM_IPRELOAD, ipreload_);
-
-    return CK_NO_ERR;
-}
-
-/*
-CK_ERROR set_pid_param(CK_CONTROLLER controller, uint32_t * pb_,
-                             uint32_t * ti_, uint32_t * td_)
-{
-    
-    ckControllerSetUIntParam(controller, DT_PID_PARAM_PB, pb_);
-    ckControllerSetUIntParam(controller, DT_PID_PARAM_TI, ti_);
-    ckControllerSetUIntParam(controller, DT_PID_PARAM_TD, td_);
-
-    return CK_NO_ERR;
-}
-
-*/
-/*
-CK_ERROR set_controller_param(CK_CONTROLLER controller, float step_time) {
-    (ckControllerSetEnumParam(controller, DT_PID_PARAM_PID_MODE, 0));
-    (ckControllerSetEnumParam(controller, DT_PID_PARAM_CONTROL_ACTION, CK_CONTROL_ACTION_HEAT));
-
-    (ckControllerSetBoolParam(controller, DT_PID_PARAM_DIS_COMP_SWITCH, false));
-
-    (ckControllerSetIntParam(controller, DT_PID_PARAM_SV, 1000));
-    (ckControllerSetIntParam(controller, DT_PID_PARAM_DEADBAND, 0));
-    (ckControllerSetIntParam(controller, DT_PID_PARAM_D_LIMIT_GATE, 300));
-    (ckControllerSetIntParam(controller, DT_PID_PARAM_STABLE_RANGE, 0));
-
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_MV1_LIMIT_HIGH, 1000));
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_MV1_LIMIT_LOW, 0));
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_MV2_LIMIT_HIGH, 1000));
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_MV2_LIMIT_LOW, 0));
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_PDOF, 0));
-
-    const int32_t period = (int32_t)(step_time * 100.0F);  // unit: 10ms // 0.05 * 100.0 = 5 
-    (ckControllerSetUIntParam(controller, DT_PID_PARAM_PERIOD, period));
-
-    return CK_NO_ERR;
-}
-*/
-//----------------------------------------------------------------------------//
-
-// FUNCTION_BLOCK FB_PID_CONTROL
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_CONTROL::__Init()
-{
-	PID_controlAction = CK_CONTROL_ACTION_HEAT;
-	PID_mode = 0;
-	SV = 0;
-	PV = 0;
-    MV1 = 0;
-    MV2 = 0;
-	PID_deadBand = 0;
-	PID_D_limitGate = 300;
-	PID_stableRange = 0;
-	PID_err = 0;
-    PID_sv2DOF = 0;
-    PID_I_preload = 0;
-	PID_PB = 100;
-	PID_TI = 100;
-	PID_TD = 100;
-	PID_cPB = 0;
-	PID_cTI = 0;
-	PID_cTD = 0;
-	PID_mv1_LimitHigh = 1000;
-	PID_mv1_LimitLow = 0;
-	PID_mv2_LimitHigh = 1000;
-	PID_mv2_LimitLow =0 ;
-	PID_alpha = 45;
-	PID_beta = 100;
-	PID_gamma = 30;
-
-	PID_PDOF =0 ;
-	PID_period = 10; // [10ms] 
-	PID_disCompSwitch = 0;
-}
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_CONTROL::__Process(
-    INT& PID_stage /*VAR_IN_OUT*/)
-{
-
-    uint32_t err_tmp = 0;
-    uint32_t sv2dof_tmp = 0;   
-
-    static CK_CONTROLLER controller_PID = ckCreateDtPidController();
-
-    if (PID_stage == 1)
-    {
-      //------stage 1--------------//
-        // PV=PV
-        //set_controller_param(controller_PID, step_time);
-        (ckControllerSetEnumParam(controller_PID, DT_PID_PARAM_PID_MODE, PID_mode));
-        (ckControllerSetEnumParam(controller_PID, DT_PID_PARAM_CONTROL_ACTION, PID_controlAction));
-
-        (ckControllerSetBoolParam(controller_PID, DT_PID_PARAM_DIS_COMP_SWITCH, PID_disCompSwitch));
-
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_SV, SV));
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_DEADBAND, PID_deadBand)); 
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_D_LIMIT_GATE, PID_D_limitGate)); 
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_STABLE_RANGE, PID_stableRange)); 
-
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV1_LIMIT_HIGH, PID_mv1_LimitHigh));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV1_LIMIT_LOW, PID_mv1_LimitLow));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV2_LIMIT_HIGH, PID_mv2_LimitHigh));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV2_LIMIT_LOW, PID_mv2_LimitLow));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PDOF, PID_PDOF));
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_ALPHA, PID_alpha);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_BETA, PID_beta);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_GAMMA, PID_gamma);
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_IPRELOAD, PID_I_preload);
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PB, PID_PB);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_TI, PID_TI);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_TD, PID_TD);
-
-        int32_t period = (int32_t)(PID_period );  // unit: 10ms // 
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PERIOD, period));
-
-        ckControllerSetIntParam(controller_PID, DT_PID_PARAM_PV, PV);
-
-
-        PID_stage = 2;
-    }
-    else if (PID_stage == 2)
-    {
-      //------stage 2--------------//
-
-        ckControllerReset(controller_PID);
-
-        ckControllerGetUIntParam(controller_PID, DT_PID_PARAM_ERR, &err_tmp);
-        ckControllerGetUIntParam(controller_PID, DT_PID_PARAM_SV_2DOF, &sv2dof_tmp);
-        
-        PID_err = err_tmp;
-	    PID_sv2DOF = sv2dof_tmp;
-                  
-        PID_stage = 3;
-    }
-    else if (PID_stage == 3)
-    {
-       // PV = PV
-        //ckControllerSetIntParam(controller_PID, DT_PID_PARAM_SV, SV); //
-       ckControllerSetIntParam(controller_PID, DT_PID_PARAM_PV, PV);
-       
-        //------stage 3--------------//
-        ckControllerControl(controller_PID, &output_PID);
-        MV1 = output_PID.mv[0];
-        MV2 = output_PID.mv[1];
-       
-        //PID_stage = 4;
-    }
-    else if (PID_stage == 4)
-    {
-        //------stage 4--------------//
-        //ckControllerFree(controller_PID);
-        MV1 = 0;
-        MV2 = 0;
-        PID_stage = 0;
-    }
-  
-}
-
-
-//------------------------------------------------------------------------------------//
-
-// FUNCTION_BLOCK FB_PID_FB_CONTROL
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_FB_CONTROL::__Init()
-{
-	PID_controlAction = CK_CONTROL_ACTION_HEAT;
-	PID_mode = 0;
-	SV = 0;
-	PV = 0;
-    MV1 = 0;
-    MV2 = 0;
-	PID_deadBand = 0;
-	PID_D_limitGate = 300;
-	PID_stableRange = 0;
-	PID_err = 0;
-    PID_sv2DOF = 0;
-    PID_I_preload = 0;
-	PID_PB = 100;
-	PID_TI = 100;
-	PID_TD = 100;
-	PID_cPB = 0;
-	PID_cTI = 0;
-	PID_cTD = 0;
-	PID_mv1_LimitHigh = 1000;
-	PID_mv1_LimitLow = 0;
-	PID_mv2_LimitHigh = 1000;
-	PID_mv2_LimitLow = 0;
-	PID_alpha = 45;
-	PID_beta = 100;
-	PID_gamma = 30;
-
-	PID_PDOF =0 ;
-	PID_period = 2; // [10ms] 
-	PID_disCompSwitch = 0;
-}
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_PID_FB_CONTROL::__Process(
-    INT& PID_stage /*VAR_IN_OUT*/)
-{
-
-    uint32_t err_tmp = 0;
-    uint32_t sv2dof_tmp = 0;   
-    static int32_t periodCount = 0;
-
-    static CK_CONTROLLER controller_PID = ckCreateDtPidFbController();
-
-    if (PID_stage == 1)
-    {
-      //------stage 1--------------//
-        // PV=PV
-        //set_controller_param(controller_PID, step_time);
-        (ckControllerSetEnumParam(controller_PID, DT_PID_PARAM_PID_MODE, PID_mode));
-        (ckControllerSetEnumParam(controller_PID, DT_PID_PARAM_CONTROL_ACTION, PID_controlAction));
-
-        (ckControllerSetBoolParam(controller_PID, DT_PID_PARAM_DIS_COMP_SWITCH, PID_disCompSwitch));
-
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_SV, SV));
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_DEADBAND, PID_deadBand)); 
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_D_LIMIT_GATE, PID_D_limitGate)); 
-        (ckControllerSetIntParam(controller_PID, DT_PID_PARAM_STABLE_RANGE, PID_stableRange)); 
-
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV1_LIMIT_HIGH, PID_mv1_LimitHigh));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV1_LIMIT_LOW, PID_mv1_LimitLow));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV2_LIMIT_HIGH, PID_mv2_LimitHigh));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_MV2_LIMIT_LOW, PID_mv2_LimitLow));
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PDOF, PID_PDOF));
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_ALPHA, PID_alpha);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_BETA, PID_beta);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_GAMMA, PID_gamma);
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_IPRELOAD, PID_I_preload);
-
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PB, PID_PB);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_TI, PID_TI);
-        ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_TD, PID_TD);
-
-        int32_t period = (int32_t)(PID_period );  // unit: 10ms // 
-        (ckControllerSetUIntParam(controller_PID, DT_PID_PARAM_PERIOD, period));
-        periodCount = period;
-
-        ckControllerSetIntParam(controller_PID, DT_PID_PARAM_PV, PV);
-
-
-        PID_stage = 2;
-    }
-    else if (PID_stage == 2)
-    {
-      //------stage 2--------------//
-
-        ckControllerReset(controller_PID);
-
-        ckControllerGetUIntParam(controller_PID, DT_PID_PARAM_ERR, &err_tmp);
-        ckControllerGetUIntParam(controller_PID, DT_PID_PARAM_SV_2DOF, &sv2dof_tmp);
-        
-        PID_err = err_tmp;
-	    PID_sv2DOF = sv2dof_tmp;
-                  
-        PID_stage = 3;
-    }
-    else if (PID_stage == 3)
-    {
-
-        if (periodCount > 1)
-        {
-            periodCount--;            
-        }
-        else
-        {
-            // PV = PV
-            //ckControllerSetIntParam(controller_PID, DT_PID_PARAM_SV, SV); //
-            ckControllerSetIntParam(controller_PID, DT_PID_PARAM_PV, PV);
-        
-            //------stage 3--------------//
-            ckControllerControl(controller_PID, &output_PID); // time base = 10ms
-           
-            MV1 = output_PID.mv[0];
-            MV2 = output_PID.mv[1];
-            
-            periodCount = PID_period;
-        }
-        //PID_stage = 4;
-    }
-    else if (PID_stage == 4)
-    {
-        //------stage 4--------------//
-        //ckControllerFree(controller_PID);
-        MV1 = 0;
-        MV2 = 0;
-        PID_stage = 0;
-    }
-  
-}
-
-
-
-
-
-
-
-//----------------------------------------------------------------------------//
-// FUNCTION_BLOCK FB_AT
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_AT::__Init()
-{
-	AT_controlAction = CK_CONTROL_ACTION_HEAT;
-    SV = 0;
-    PV = 0;
-	AT_mv1_limitHigh = 1000 ;
-	AT_mv2_limitHigh = 1000;
-	AT_disCompSwitch = 0;
-    AT_sv_ratio = 100 ;
-    AT_pb_ratio = 100 ;
-    AT_ti_ratio = 100;
-    
-    AT_pid_alpha = 100;
-    AT_pid_beta = 100;
-    AT_pid_gamma = 100;
-    AT_pid_ipreload = 100;
-    AT_timeBase = 1;
-
-    MV1 = 0;
-    MV2 = 0;
-}
-
-
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_AT::__Process(INT& AT_stage /*VAR_IN_OUT*/ )
-{
-    uint32_t pbTemp=0, tiTemp=0, tdTemp=0;
-    uint32_t alphaTemp=0, betaTemp=0, gammaTemp=0, ipreloadTemp=0;
-       
-    static CK_CONTROLLER controller_PID = ckCreateDtPidController();
-    static CK_AUTO_TUNE autotune = ckCreateDtAutoTune();
-    static uint16_t at_count = 0;
-
-    if (AT_stage == 1)
-    {   //------stage 1--------------//
-        /*(set_auto_tune_param(autotune));
-        //------
-        (ckAutoTuneSetIntParam(autotune, DT_AUTO_TUNE_PARAM_SV, 1000));
-        (ckAutoTuneSetEnumParam(autotune,DT_AUTO_TUNE_PARAM_CONTROL_ACTION,CK_CONTROL_ACTION_HEAT));
-        (ckAutoTuneSetUIntParam(autotune,DT_AUTO_TUNE_PARAM_MV1_LIMIT_HIGH,1000));
-        (ckAutoTuneSetUIntParam(autotune,DT_AUTO_TUNE_PARAM_MV2_LIMIT_HIGH,1000));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_SV_RATIO,100));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_PB_RATIO,100));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_TI_RATIO,100));
-    */
-        (ckAutoTuneSetIntParam(autotune, DT_AUTO_TUNE_PARAM_SV, SV));
-        (ckAutoTuneSetEnumParam(autotune, DT_AUTO_TUNE_PARAM_CONTROL_ACTION, AT_controlAction));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_MV1_LIMIT_HIGH, AT_mv1_limitHigh));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_MV2_LIMIT_HIGH, AT_mv2_limitHigh));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_SV_RATIO, AT_sv_ratio));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_PB_RATIO, AT_pb_ratio));
-        (ckAutoTuneSetUIntParam(autotune, DT_AUTO_TUNE_PARAM_TI_RATIO, AT_ti_ratio));
-        (ckAutoTuneReset(autotune));
-        at_count = 0;
-        AT_stage = 2 ;
-
-    } else if (AT_stage == 2)
-    {
-        //------stage 2--------------// take pv data
-        // PV = PV
-
-        ckAutoTuneCollectAndSignal(autotune, PV, &output_AT); // time base = 10ms
-        //output value
-        MV1 = output_AT.mv[0];
-        MV2 = output_AT.mv[1];
-        
-        at_count = output_AT.mv_count;           
-
-        if (at_count == 0 )
-        {
-            AT_stage = 3 ;
-        }
-    } else if (AT_stage == 3)
-    {
-      //------stage 3--------------//
-      
-        ckAutoTuneApplyParams(autotune, controller_PID); // 10[ms]
-
-        get_pid_param(controller_PID, &pbTemp, &tiTemp, &tdTemp,
-                      &alphaTemp, &betaTemp, &gammaTemp, &ipreloadTemp );
-
-        //AT_pid_pb = (int)pbTemp *10 ;  // ch mark @20260806
-        //AT_pid_ti = (int)tiTemp *100;
-        //AT_pid_td = (int)tdTemp *100;
-
-        AT_pid_pb = (int)pbTemp ; 
-        AT_pid_ti = (int)tiTemp ;
-        AT_pid_td = (int)tdTemp ;
-
-        AT_pid_alpha = (int)alphaTemp;
-        AT_pid_beta = (int)betaTemp;
-        AT_pid_gamma = (int)gammaTemp;
-        AT_pid_ipreload = (int)ipreloadTemp;
-
-        AT_stage = 4;
-    } else if (AT_stage == 4)
-    {
-        //ckAutoTuneFree(autotune); // ?
-
-        MV1 = 0;
-        MV2 = 0;
-        AT_stage = 0;
-    }
-
-
-}
-
-
-//----------------------------------------------------------------------------// 
-// FUNCTION_BLOCK FB_ON_OFF_CONTROL
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_ON_OFF_CONTROL::__Init()
-{
-	onOff_controlAction = CK_CONTROL_ACTION_HEAT; 
-    SV = 300 ;
-	PV = 300;
-	onOff_deadBand = 100;
-	onOff_outTs1 = 40;
-	onOff_outTs2 = 40;
-	MV1 = 0;
-	MV2 = 0;
-
-
-
-   /* parameter.control_action = onOff_controlAction;
-    parameter.deadband = onOff_deadBand;
-    parameter.out_ts[0] = onOff_outTs1;
-    parameter.out_ts[1] = onOff_outTs2;
-    parameter.base.pv = PV;
-    parameter.base.sv = SV;
-*/
-    
-    
-}
-void IEC::DL_SSM_CTRL_FMU_LIB::FB_ON_OFF_CONTROL::__Process(
-    INT& onOff_stage /*VAR_IN_OUT*/)
-{
-  /*
-    parameter.control_action = onOff_controlAction;
-    parameter.deadband = onOff_deadBand;
-    parameter.out_ts[0] = onOff_outTs1;
-    parameter.out_ts[1] = onOff_outTs2;
-    parameter.base.pv = PV;
-    parameter.base.sv = SV;
-
-    CK_ERROR error = ckControllerControl((CK_CONTROLLER)controller,
-                                           &parameter.base, &output);
-
-  */
-
-    static CK_CONTROLLER controller_onOff =  ckCreateDtOnOffController();
-   // static CK_OUTPUT output = {0};
-
-    if (onOff_stage == 1)
-    {
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_CONTROL_ACTION, onOff_controlAction);
-
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_PV, PV);
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_SV, SV);
-
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_OUT1_TS, onOff_outTs1);
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_OUT2_TS, onOff_outTs2);
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_DEADBAND, onOff_deadBand);
-
-        onOff_stage = 2;
-    }
-    else if (onOff_stage == 2)
-    {
-        onOff_stage = 3;
-    } else if (onOff_stage == 3)
-    {
-
-        //------stage 3--------------//
-        ckControllerControl(controller_onOff, &output_onOff);
-        MV1 = output_onOff.mv[0];
-        MV2 = output_onOff.mv[1];
-        // PV = PV
-        ckControllerSetIntParam(controller_onOff, DT_ON_OFF_PARAM_SV, SV);
-        ckControllerSetIntParam(controller_onOff, DT_PID_PARAM_PV, PV);
-        //onOff_stage = 4;
-    } else if (onOff_stage == 4)
-    {
-        MV1 = 0;
-        MV2 = 0;    
-        onOff_stage = 0;
-    }   
-}
-
-
-#else
-#include "DL_DEMO_FMU_Impl.h"
-#include "DL_DEMO_Modern.inc"
+#include "fmi/fmi2FunctionTypes.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <regex>
+#include <map>
+#include <string>
+#include <stdexcept>
+#include <atomic>
+#include <limits>
+#if defined(__linux__)
+#include <dlfcn.h>
 #endif
+
+#ifndef FMU_DEFAULT_ROOT
+#define FMU_DEFAULT_ROOT "/opt/virtualExtruderPinnFMU"
+#endif
+
+using namespace IEC::DL_SSM_CTRL_FMU_LIB;
+
+namespace
+{
+    enum ErrorCode { InvalidInput=100, LoadError=101, MetadataError=102,
+                     InstantiateError=103, InvalidStage=104, UnsupportedPlatform=105,
+                     InternalError=106, InvalidOutput=107 };
+    struct Failure { int code; };
+    void require(bool ok, int code) { if (!ok) throw Failure{code}; }
+    void check(fmi2Status s) { if (s != fmi2OK) throw Failure{200+int(s)}; }
+    void logger(fmi2ComponentEnvironment, fmi2String, fmi2Status status,
+                fmi2String, fmi2String message, ...)
+    {
+        if (status >= fmi2Error && message) std::fprintf(stderr, "FMU: %s\n", message);
+    }
+    std::string attr(const std::string& s, const char* key)
+    {
+        std::smatch m;
+        require(std::regex_search(s,m,std::regex(std::string(key)+"=\"([^\"]*)\"")),MetadataError);
+        return m[1].str();
+    }
+    std::string indexed(const char* name, unsigned i)
+    { return std::string(name)+"["+std::to_string(i+1)+"]"; }
+    std::string uri(const std::string& path)
+    {
+        const char* hex="0123456789ABCDEF";
+        std::string out="file://";
+        for (unsigned char c : path)
+        {
+            if ((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||
+                c=='/'||c=='-'||c=='_'||c=='.'||c=='~') out+=char(c);
+            else { out+='%'; out+=hex[c>>4]; out+=hex[c&15]; }
+        }
+        return out;
+    }
+    // Identified 44 parameters from arm_fmu_test.cpp.
+    const double C[4]={139.734207,136.297470,133.572998,136.821075};
+    const double GEnv0[4]={0.292769551,0.321532309,0.273033500,0.286427557};
+    const double GEnv1[4]={0.0026901816,0.00320969895,0.00293778442,0.00279881922};
+    const double Eta[4]={0.860476613,0.835740685,0.879564524,0.854905903};
+    const double Sigma[4]={2.8450986e-10,3.2176653e-10,2.7701369e-10,2.83709473e-10};
+    const double GDiskI[4]={0.249323860,0.256132662,0.197761536,0.217626929};
+    const double GMat[4][4]={
+        {0,0.0801221058,0.0835365951,1.55661511},
+        {0.235277623,0,0.136311576,0.179451242},
+        {0.102308840,0.0484037511,0,0.164688990},
+        {1.61563921,0.113892950,0.220945463,0}};
+    std::atomic<unsigned long> instanceId{0};
+}
+
+struct FB_VIRTUAL_EXTRUDER_FMU::Context
+{
+    void* library=nullptr;
+    fmi2Component component=nullptr;
+    fmi2CallbackFunctions callbacks{logger,std::calloc,std::free,nullptr,nullptr};
+    fmi2InstantiateTYPE* instantiate=nullptr;
+    fmi2FreeInstanceTYPE* freeInstance=nullptr;
+    fmi2SetupExperimentTYPE* setup=nullptr;
+    fmi2EnterInitializationModeTYPE* enter=nullptr;
+    fmi2ExitInitializationModeTYPE* exitInit=nullptr;
+    fmi2SetRealTYPE* setReal=nullptr;
+    fmi2GetRealTYPE* getReal=nullptr;
+    fmi2DoStepTYPE* doStep=nullptr;
+    fmi2TerminateTYPE* terminate=nullptr;
+    std::map<std::string,fmi2ValueReference> refs;
+    fmi2ValueReference mv[4]={}, outputs[6]={};
+    std::string name, resource, guid;
+    double time=0, dt=0;
+    bool initialized=false;
+    ~Context()
+    {
+        if (component && initialized && terminate) terminate(component);
+        if (component && freeInstance) freeInstance(component);
+#if defined(__linux__)
+        if (library) dlclose(library);
+#endif
+    }
+    fmi2ValueReference ref(const std::string& key)
+    {
+        auto it=refs.find(key);
+        require(it!=refs.end(),MetadataError);
+        return it->second;
+    }
+    void set(const std::string& key,double value)
+    {
+        const auto vr=ref(key);
+        check(setReal(component,&vr,1,&value));
+    }
+    void load()
+    {
+#if defined(__linux__)
+        const char* env=std::getenv("VIRTUAL_EXTRUDER_FMU_ROOT");
+        const std::string root=(env&&*env)?env:FMU_DEFAULT_ROOT;
+        require(!root.empty()&&root[0]=='/',LoadError);
+        std::ifstream f(root+"/modelDescription.xml");
+        require(bool(f),LoadError);
+        std::ostringstream ss; ss<<f.rdbuf();
+        const std::string xml=ss.str();
+        std::smatch m;
+        require(std::regex_search(xml,m,std::regex("<fmiModelDescription[^>]*>")),MetadataError);
+        require(attr(m.str(),"fmiVersion")=="2.0",MetadataError);
+        guid=attr(m.str(),"guid");
+        require(std::regex_search(xml,m,std::regex("<CoSimulation[^>]*>")),MetadataError);
+        const std::string model=attr(m.str(),"modelIdentifier");
+        require(std::regex_match(model,std::regex("[A-Za-z_][A-Za-z0-9_]*")),MetadataError);
+        const std::regex variable("<ScalarVariable\\s[^>]*>");
+        for(auto it=std::sregex_iterator(xml.begin(),xml.end(),variable);
+            it!=std::sregex_iterator();++it)
+        {
+            const auto n=std::stoul(attr(it->str(),"valueReference"));
+            require(n<=std::numeric_limits<fmi2ValueReference>::max(),MetadataError);
+            refs.emplace(attr(it->str(),"name"),static_cast<fmi2ValueReference>(n));
+        }
+        for(unsigned i=0;i<4;++i)
+        {
+            mv[i]=ref(indexed("mv",i));
+            outputs[i]=ref(indexed("temperature",i));
+        }
+        outputs[4]=ref("disk_temperature");
+        outputs[5]=ref("environment_temperature");
+        library=dlopen((root+"/binaries/linux64/"+model+".so").c_str(),RTLD_NOW|RTLD_LOCAL);
+        require(library!=nullptr,LoadError);
+#define LOAD(member,suffix) member=reinterpret_cast<decltype(member)>(dlsym(library,"fmi2" #suffix)); require(member!=nullptr,LoadError)
+        LOAD(instantiate,Instantiate);
+        LOAD(freeInstance,FreeInstance);
+        LOAD(setup,SetupExperiment);
+        LOAD(enter,EnterInitializationMode);
+        LOAD(exitInit,ExitInitializationMode);
+        LOAD(setReal,SetReal);
+        LOAD(getReal,GetReal);
+        LOAD(doStep,DoStep);
+        LOAD(terminate,Terminate);
+#undef LOAD
+        name="virtual_extruder_"+std::to_string(++instanceId);
+        resource=uri(root+"/resources");
+        component=instantiate(name.c_str(),fmi2CoSimulation,guid.c_str(),
+                              resource.c_str(),&callbacks,fmi2False,fmi2False);
+        require(component!=nullptr,InstantiateError);
+#else
+        throw Failure{UnsupportedPlatform};
+#endif
+    }
+    void configure(const REAL* initial, double ambient)
+    {
+        for(unsigned i=0;i<4;++i)
+        {
+            set(indexed("C",i),C[i]);
+            set(indexed("G_env0",i),GEnv0[i]);
+            set(indexed("G_env1",i),GEnv1[i]);
+            set(indexed("eta",i),Eta[i]);
+            set(indexed("sigma",i),Sigma[i]);
+            set(indexed("G_disk_i",i),GDiskI[i]);
+            for(unsigned j=0;j<4;++j)
+                set("G_mat["+std::to_string(i+1)+","+std::to_string(j+1)+"]",GMat[i][j]);
+            set(indexed("initial_temperature",i),initial[i]);
+        }
+        set("C_disk",273.378693);
+        set("G_disk_env",0.345130414);
+        set("C_env",964.007446);
+        set("G_room",2.10035324);
+        set("ambient_temperature",ambient);
+        const double zero[4]={};
+        check(setReal(component,mv,4,zero));
+    }
+};
+
+FB_VIRTUAL_EXTRUDER_FMU::~FB_VIRTUAL_EXTRUDER_FMU() { Stop(); }
+
+void FB_VIRTUAL_EXTRUDER_FMU::Stop()
+{
+    Ready=false;
+    delete context;
+    context=nullptr;
+}
+
+void FB_VIRTUAL_EXTRUDER_FMU::__Init()
+{
+    Stop();
+    Stage=nullptr;
+    Error=0;
+    SimulationTime=0;
+    DiskTemperature=EnvironmentTemperature=0;
+    for(unsigned i=0;i<4;++i) PV[i]=0;
+}
+
+void FB_VIRTUAL_EXTRUDER_FMU::ReadOutputs()
+{
+    double values[6]={};
+    check(context->getReal(context->component,context->outputs,6,values));
+    for(double v:values)
+        require(std::isfinite(v)&&std::abs(v)<=std::numeric_limits<REAL>::max(),InvalidOutput);
+    for(unsigned i=0;i<4;++i) PV[i]=static_cast<REAL>(values[i]);
+    DiskTemperature=static_cast<REAL>(values[4]);
+    EnvironmentTemperature=static_cast<REAL>(values[5]);
+}
+
+void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
+{
+    Stage=&Stage_;
+    try
+    {
+        switch(Stage_)
+        {
+        case 0:
+            Stop();
+            return;
+        case 1:
+            Stop();
+            Error=0;
+            SimulationTime=0;
+            require(std::isfinite(SampleTime)&&SampleTime>0&&std::isfinite(AmbientTemperature),InvalidInput);
+            for(unsigned i=0;i<4;++i) require(std::isfinite(InitialTemperature[i]),InvalidInput);
+            context=new Context();
+            context->dt=SampleTime;
+            context->load();
+            context->configure(InitialTemperature,AmbientTemperature);
+            Stage_=2;
+            return;
+        case 2:
+            require(context&&!context->initialized,InvalidStage);
+            check(context->setup(context->component,fmi2False,0,0,fmi2False,0));
+            check(context->enter(context->component));
+            check(context->exitInit(context->component));
+            context->initialized=true;
+            ReadOutputs();
+            Ready=true;
+            Stage_=3;
+            return;
+        case 3:
+        {
+            require(context&&context->initialized,InvalidStage);
+            double values[4];
+            for(unsigned i=0;i<4;++i)
+            {
+                require(std::isfinite(MV[i])&&MV[i]>=0&&MV[i]<=100,InvalidInput);
+                values[i]=MV[i];
+            }
+            check(context->setReal(context->component,context->mv,4,values));
+            check(context->doStep(context->component,context->time,context->dt,fmi2True));
+            context->time+=context->dt;
+            ReadOutputs();
+            SimulationTime=static_cast<REAL>(context->time);
+            return;
+        }
+        case 4:
+            if(context&&context->initialized)
+            {
+                context->initialized=false;
+                check(context->terminate(context->component));
+            }
+            Stop();
+            Stage_=0;
+            return;
+        default:
+            throw Failure{InvalidStage};
+        }
+    }
+    catch(const Failure& e) { Error=e.code; Stop(); Stage_=4; }
+    catch(...) { Error=InternalError; Stop(); Stage_=4; }
+}
