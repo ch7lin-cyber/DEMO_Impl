@@ -54,18 +54,6 @@ namespace
         }
         return out;
     }
-    // Identified 44 parameters from arm_fmu_test.cpp.
-    const double C[4]={139.734207,136.297470,133.572998,136.821075};
-    const double GEnv0[4]={0.292769551,0.321532309,0.273033500,0.286427557};
-    const double GEnv1[4]={0.0026901816,0.00320969895,0.00293778442,0.00279881922};
-    const double Eta[4]={0.860476613,0.835740685,0.879564524,0.854905903};
-    const double Sigma[4]={2.8450986e-10,3.2176653e-10,2.7701369e-10,2.83709473e-10};
-    const double GDiskI[4]={0.249323860,0.256132662,0.197761536,0.217626929};
-    const double GMat[4][4]={
-        {0,0.0801221058,0.0835365951,1.55661511},
-        {0.235277623,0,0.136311576,0.179451242},
-        {0.102308840,0.0484037511,0,0.164688990},
-        {1.61563921,0.113892950,0.220945463,0}};
     std::atomic<unsigned long> instanceId{0};
 }
 
@@ -74,6 +62,8 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
     void* library=nullptr;
     fmi2Component component=nullptr;
     fmi2CallbackFunctions callbacks{logger,std::calloc,std::free,nullptr,nullptr};
+    fmi2GetVersionTYPE* getVersion=nullptr;
+    fmi2GetTypesPlatformTYPE* getTypesPlatform=nullptr;
     fmi2InstantiateTYPE* instantiate=nullptr;
     fmi2FreeInstanceTYPE* freeInstance=nullptr;
     fmi2SetupExperimentTYPE* setup=nullptr;
@@ -104,6 +94,7 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
     }
     void set(const std::string& key,double value)
     {
+        require(std::isfinite(value),InvalidInput);
         const auto vr=ref(key);
         check(setReal(component,&vr,1,&value));
     }
@@ -114,7 +105,7 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
         const std::string root=(env&&*env)?env:FMU_DEFAULT_ROOT;
         require(!root.empty()&&root[0]=='/',LoadError);
         std::ifstream f(root+"/modelDescription.xml");
-        require(bool(f),LoadError);
+        if (!f) { std::fprintf(stderr,"FMU cannot read %s/modelDescription.xml\n",root.c_str()); throw Failure{LoadError}; }
         std::ostringstream ss; ss<<f.rdbuf();
         const std::string xml=ss.str();
         std::smatch m;
@@ -140,8 +131,15 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
         outputs[4]=ref("disk_temperature");
         outputs[5]=ref("environment_temperature");
         library=dlopen((root+"/binaries/linux64/"+model+".so").c_str(),RTLD_NOW|RTLD_LOCAL);
-        require(library!=nullptr,LoadError);
-#define LOAD(member,suffix) member=reinterpret_cast<decltype(member)>(dlsym(library,"fmi2" #suffix)); require(member!=nullptr,LoadError)
+        if (!library)
+        {
+            const char* error=dlerror();
+            std::fprintf(stderr,"FMU dlopen %s: %s\n", (root+"/binaries/linux64/"+model+".so").c_str(),error?error:"unknown error");
+            throw Failure{LoadError};
+        }
+#define LOAD(member,suffix) do { dlerror(); member=reinterpret_cast<decltype(member)>(dlsym(library,"fmi2" #suffix)); const char* error=dlerror(); if(error || !member) { std::fprintf(stderr,"FMU symbol fmi2" #suffix ": %s\n",error?error:"missing"); throw Failure{LoadError}; } } while(0)
+        LOAD(getVersion,GetVersion);
+        LOAD(getTypesPlatform,GetTypesPlatform);
         LOAD(instantiate,Instantiate);
         LOAD(freeInstance,FreeInstance);
         LOAD(setup,SetupExperiment);
@@ -152,34 +150,41 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
         LOAD(doStep,DoStep);
         LOAD(terminate,Terminate);
 #undef LOAD
+        const char* version=getVersion();
+        const char* platform=getTypesPlatform();
+        if (!version || std::string(version)!="2.0" || !platform || std::string(platform)!=fmi2TypesPlatform)
+        {
+            std::fprintf(stderr,"FMU incompatible version/platform: %s / %s\n",version?version:"null",platform?platform:"null");
+            throw Failure{108};
+        }
         name="virtual_extruder_"+std::to_string(++instanceId);
         resource=uri(root+"/resources");
         component=instantiate(name.c_str(),fmi2CoSimulation,guid.c_str(),
                               resource.c_str(),&callbacks,fmi2False,fmi2False);
-        require(component!=nullptr,InstantiateError);
+        if (!component) { std::fprintf(stderr,"FMU instantiate failed: %s\n",guid.c_str()); throw Failure{InstantiateError}; }
 #else
         throw Failure{UnsupportedPlatform};
 #endif
     }
-    void configure(const REAL* initial, double ambient)
+    void configure(const FB_VIRTUAL_EXTRUDER_FMU& fb)
     {
         for(unsigned i=0;i<4;++i)
         {
-            set(indexed("C",i),C[i]);
-            set(indexed("G_env0",i),GEnv0[i]);
-            set(indexed("G_env1",i),GEnv1[i]);
-            set(indexed("eta",i),Eta[i]);
-            set(indexed("sigma",i),Sigma[i]);
-            set(indexed("G_disk_i",i),GDiskI[i]);
+            set(indexed("C",i),fb.C[i]);
+            set(indexed("G_env0",i),fb.GEnv0[i]);
+            set(indexed("G_env1",i),fb.GEnv1[i]);
+            set(indexed("eta",i),fb.Eta[i]);
+            set(indexed("sigma",i),fb.Sigma[i]);
+            set(indexed("G_disk_i",i),fb.GDiskI[i]);
             for(unsigned j=0;j<4;++j)
-                set("G_mat["+std::to_string(i+1)+","+std::to_string(j+1)+"]",GMat[i][j]);
-            set(indexed("initial_temperature",i),initial[i]);
+                set("G_mat["+std::to_string(i+1)+","+std::to_string(j+1)+"]",fb.GMat[i*4+j]);
+            set(indexed("initial_temperature",i),fb.InitialTemperature[i]);
         }
-        set("C_disk",273.378693);
-        set("G_disk_env",0.345130414);
-        set("C_env",964.007446);
-        set("G_room",2.10035324);
-        set("ambient_temperature",ambient);
+        set("C_disk",fb.CDisk);
+        set("G_disk_env",fb.GDiskEnv);
+        set("C_env",fb.CEnv);
+        set("G_room",fb.GRoom);
+        set("ambient_temperature",fb.AmbientTemperature);
         const double zero[4]={};
         check(setReal(component,mv,4,zero));
     }
@@ -231,10 +236,14 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             SimulationTime=0;
             require(std::isfinite(SampleTime)&&SampleTime>0&&std::isfinite(AmbientTemperature),InvalidInput);
             for(unsigned i=0;i<4;++i) require(std::isfinite(InitialTemperature[i]),InvalidInput);
+            require(CDisk>0 && CEnv>0 && GDiskEnv>=0 && GRoom>=0,InvalidInput);
+            for(unsigned i=0;i<4;++i)
+                require(C[i]>0 && GEnv0[i]>=0 && GEnv1[i]>=0 && Eta[i]>=0 && Sigma[i]>=0 && GDiskI[i]>=0,InvalidInput);
+            for(unsigned i=0;i<16;++i) require(GMat[i]>=0,InvalidInput);
             context=new Context();
             context->dt=SampleTime;
             context->load();
-            context->configure(InitialTemperature,AmbientTemperature);
+            context->configure(*this);
             Stage_=2;
             return;
         case 2:

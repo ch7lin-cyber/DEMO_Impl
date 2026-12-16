@@ -23,7 +23,11 @@ IEC arrays are 0..3, FMI names are 1..4. MV is percent 0..100, temperature is in
 SampleTime is seconds, latched in Stage 1 (default 0.1). Schedule Stage 3 exactly once
 per configured sample interval. No internal wall-clock scheduler. AmbientTemperature
 and InitialTemperature are latched in Stage 1. The 44 identified thermal parameters
-are fixed to the supplied arm_fmu_test.cpp values in this first version.
+are exposed as 11 IEC inputs (44 REAL elements), initialized to arm_fmu_test.cpp values.
+GMat is row-major: index i*4+j maps to G_mat[i+1,j+1]. All are applied only at Stage 1.
+Capacity must be positive; other physical coefficients must be nonnegative and finite.
+Array defaults in the CSV use bracket syntax; verify Corner imports them correctly.
+The FMU XML defaults differ from these identified values.
 
 Stage 0 idle/free; 1 load/instantiate/configure; 2 setup/init/read initial PV;
 3 set four MV, do one FMI step, read six temperatures; 4 terminate/free then 0.
@@ -31,7 +35,7 @@ Ready indicates valid initialized instance. PV is held on stop/error, not reset 
 ignore outputs when Ready is false. Error latches until Stage 1 or __Init.
 Error 100 invalid input, 101 load/symbol failure, 102 metadata, 103 instantiate,
 104 invalid stage, 105 unsupported platform, 106 unexpected exception,
-107 invalid output, 201..205 FMI non-OK status (including Warning).
+107 invalid output, 108 FMI version/platform mismatch, 201..205 FMI non-OK status (including Warning).
 Each FB owns its own component and callback lifetime. FMU multi-instance support
 and actual Corner ABI, execution time and real model behavior require target verification.
 Do not use as a physical safety controller.
@@ -43,3 +47,11 @@ Set MV [100,0,0,0], call Stage 3 ten times; SimulationTime approximately 1.0,
 PV[0] should increase, all outputs finite. Stage 4 -> 0; restart and compare.
 Compare against the standalone arm_fmu_test.cpp using the same model and inputs.
 Test two FB instances separately; verify missing FMU, invalid MV and stop/restart.
+
+## Runtime diagnostics
+
+Stage 1 logs missing XML, dlopen/dlsym errors and version mismatch to stderr.
+Expected binary: binaries/linux64/virtualExtruderPinnFMU_fmi2.so.
+The inspected ELF requires AArch64, GLIBC_2.32, GLIBCXX_3.4.30 and CXXABI_1.3.9.
+Check target with ldd -v on the actual shared object. The repository SO is a placeholder.
+The resource directory contents and actual target compatibility remain unverified.
