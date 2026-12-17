@@ -87,7 +87,7 @@ namespace
         2.10035324, // GRoom
     };
 
-    ModelParameters SelectParameters(const FB_VIRTUAL_EXTRUDER_FMU& fb)
+    ModelParameters SelectParameters(FB_VIRTUAL_EXTRUDER_FMU& fb)
     {
         if (fb.UseDefaultParameters)
             return DefaultParameters;
@@ -230,7 +230,7 @@ struct FB_VIRTUAL_EXTRUDER_FMU::Context
         throw Failure{UnsupportedPlatform};
 #endif
     }
-    void configure(const FB_VIRTUAL_EXTRUDER_FMU& fb, const ModelParameters& p)
+    void configure(FB_VIRTUAL_EXTRUDER_FMU& fb, const ModelParameters& p)
     {
         for(unsigned i=0;i<4;++i)
         {
