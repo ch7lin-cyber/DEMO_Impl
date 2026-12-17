@@ -77,14 +77,14 @@ namespace IEC
             REAL TotalTime = 0; /*VAR_INPUT*/ // Excitation duration [s].
             REAL MinSwitchGap = 0; /*VAR_INPUT*/ // Minimum switching interval [s].
             DINT Seed = 1; /*VAR_INPUT*/ // Random sequence seed.
-            REAL UBias[16] = {}; /*VAR_INPUT*/ // Per-channel output bias [%].
-            REAL Amplitude[16] = {}; /*VAR_INPUT*/ // Per-channel step amplitude.
-            REAL TauSelf[16] = {}; /*VAR_INPUT*/ // Per-channel self time constant [s].
-            REAL SignalMin[16] = {}; /*VAR_INPUT*/ // Minimum excitation output [%].
-            REAL SignalMax[16] = {}; /*VAR_INPUT*/ // Maximum excitation output [%].
+            ARRAY_1D_OF_<REAL, 0, 15> UBias = {}; /*VAR_INPUT*/ // Per-channel output bias [%].
+            ARRAY_1D_OF_<REAL, 0, 15> Amplitude = {}; /*VAR_INPUT*/ // Per-channel step amplitude.
+            ARRAY_1D_OF_<REAL, 0, 15> TauSelf = {}; /*VAR_INPUT*/ // Per-channel self time constant [s].
+            ARRAY_1D_OF_<REAL, 0, 15> SignalMin = {}; /*VAR_INPUT*/ // Minimum excitation output [%].
+            ARRAY_1D_OF_<REAL, 0, 15> SignalMax = {}; /*VAR_INPUT*/ // Maximum excitation output [%].
 
             // VAR_OUTPUT
-            REAL MV[16] = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
+            ARRAY_1D_OF_<REAL, 0, 15> MV = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.
             BOOL Done = false; /*VAR_OUTPUT*/ // Excitation completion flag; not set by continuous control.
 
@@ -182,26 +182,26 @@ namespace IEC
             INT Period = 10; /*VAR_INPUT*/ // Controller period (CK API units).
             INT MVLow = 0; /*VAR_INPUT*/ // Raw MV lower limit (0 to 1000).
             INT MVHigh = 0; /*VAR_INPUT*/ // Raw MV upper limit (0 to 1000).
-            REAL PV[16] = {}; /*VAR_INPUT*/ // Process value; per-channel for MIMO.
+            ARRAY_1D_OF_<REAL, 0, 15> PV = {}; /*VAR_INPUT*/ // Process value; per-channel for MIMO.
             REAL SV = 0; /*VAR_INPUT*/ // Setpoint.
             REAL AmbientTemp = 25; /*VAR_INPUT*/ // Ambient temperature.
             REAL TrackingTime = 1; /*VAR_INPUT*/ // Tracking time parameter.
-            REAL Kp[16] = {}; /*VAR_INPUT*/ // Proportional gain.
-            REAL Ki[16] = {}; /*VAR_INPUT*/ // Integral gain.
-            REAL Kd[16] = {}; /*VAR_INPUT*/ // Derivative gain.
-            REAL Kdd[16] = {}; /*VAR_INPUT*/ // Additional derivative gain parameter.
-            REAL Tf1[16] = {}; /*VAR_INPUT*/ // First filter time parameter.
-            REAL Tf2[16] = {}; /*VAR_INPUT*/ // Second filter time parameter.
-            REAL Tref[16] = {}; /*VAR_INPUT*/ // Reference time parameter.
-            REAL A1[16] = {}; /*VAR_INPUT*/ // FRC coefficient A1.
-            REAL A2[16] = {}; /*VAR_INPUT*/ // FRC coefficient A2.
-            BOOL EnablePrefilter[16] = {}; /*VAR_INPUT*/ // Per-channel prefilter enable.
-            REAL W1[256] = {}; /*VAR_INPUT*/ // Coupling matrix W1; active size N*N.
-            REAL W2[256] = {}; /*VAR_INPUT*/ // Coupling matrix W2; active size N*N.
-            REAL W1Inv[256] = {}; /*VAR_INPUT*/ // Inverse matrix W1; active size N*N.
+            ARRAY_1D_OF_<REAL, 0, 15> Kp = {}; /*VAR_INPUT*/ // Proportional gain.
+            ARRAY_1D_OF_<REAL, 0, 15> Ki = {}; /*VAR_INPUT*/ // Integral gain.
+            ARRAY_1D_OF_<REAL, 0, 15> Kd = {}; /*VAR_INPUT*/ // Derivative gain.
+            ARRAY_1D_OF_<REAL, 0, 15> Kdd = {}; /*VAR_INPUT*/ // Additional derivative gain parameter.
+            ARRAY_1D_OF_<REAL, 0, 15> Tf1 = {}; /*VAR_INPUT*/ // First filter time parameter.
+            ARRAY_1D_OF_<REAL, 0, 15> Tf2 = {}; /*VAR_INPUT*/ // Second filter time parameter.
+            ARRAY_1D_OF_<REAL, 0, 15> Tref = {}; /*VAR_INPUT*/ // Reference time parameter.
+            ARRAY_1D_OF_<REAL, 0, 15> A1 = {}; /*VAR_INPUT*/ // FRC coefficient A1.
+            ARRAY_1D_OF_<REAL, 0, 15> A2 = {}; /*VAR_INPUT*/ // FRC coefficient A2.
+            ARRAY_1D_OF_<BOOL, 0, 15> EnablePrefilter = {}; /*VAR_INPUT*/ // Per-channel prefilter enable.
+            ARRAY_1D_OF_<REAL, 0, 255> W1 = {}; /*VAR_INPUT*/ // Coupling matrix W1; active size N*N.
+            ARRAY_1D_OF_<REAL, 0, 255> W2 = {}; /*VAR_INPUT*/ // Coupling matrix W2; active size N*N.
+            ARRAY_1D_OF_<REAL, 0, 255> W1Inv = {}; /*VAR_INPUT*/ // Inverse matrix W1; active size N*N.
 
             // VAR_OUTPUT
-            REAL MV[16] = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
+            ARRAY_1D_OF_<REAL, 0, 15> MV = {}; /*VAR_OUTPUT*/ // Manipulated value [%].
             REAL AveragePV = 0; /*VAR_OUTPUT*/ // Mean PV across active channels.
             REAL DeltaTMax = 0; /*VAR_OUTPUT*/ // Maximum PV minus minimum PV.
             DINT Error = 0; /*VAR_OUTPUT*/ // CK API or validation error code.

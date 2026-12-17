@@ -150,7 +150,7 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_RELAY_EXCITER::__Process(
 // Release the instance resources and force outputs to zero.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::Stop()
 {
-    std::fill(MV, MV+16, 0.0f);
+    for (unsigned i = 0; i < 16; ++i) MV[i] = 0.0f;
     if (handle) ckExciterFree(handle);
     handle = nullptr;
     if (output.signal) ckExciterOutputFree(&output);
@@ -197,11 +197,25 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
         TRY(ckExciterSetUIntParam(handle, DT_SRS_EXCITER_PARAM_SEED, Seed));
         TRY(ckExciterSetFloatParam(handle, DT_SRS_EXCITER_PARAM_TOTAL_TIME_S, TotalTime));
         TRY(ckExciterSetFloatParam(handle, DT_SRS_EXCITER_PARAM_MIN_SWITCH_GAP_S, MinSwitchGap));
-        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_U_BIAS, UBias, count));
-        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_STEP_AMPLITUDE_BY_CHANNEL, Amplitude, count));
-        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_TAU_SELF_S_BY_CHANNEL, TauSelf, count));
-        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MIN_BY_CHANNEL, SignalMin, count));
-        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MAX_BY_CHANNEL, SignalMax, count));
+        // Marshal IEC arrays to native buffers for the CK API.
+        float UBiasBuffer[16] = {};
+        float AmplitudeBuffer[16] = {};
+        float TauSelfBuffer[16] = {};
+        float SignalMinBuffer[16] = {};
+        float SignalMaxBuffer[16] = {};
+        for (unsigned i = 0; i < count; ++i)
+        {
+            UBiasBuffer[i] = UBias[i];
+            AmplitudeBuffer[i] = Amplitude[i];
+            TauSelfBuffer[i] = TauSelf[i];
+            SignalMinBuffer[i] = SignalMin[i];
+            SignalMaxBuffer[i] = SignalMax[i];
+        }
+        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_U_BIAS, UBiasBuffer, count));
+        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_STEP_AMPLITUDE_BY_CHANNEL, AmplitudeBuffer, count));
+        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_TAU_SELF_S_BY_CHANNEL, TauSelfBuffer, count));
+        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MIN_BY_CHANNEL, SignalMinBuffer, count));
+        TRY(ckExciterSetFloatArrayParam(handle, DT_SRS_EXCITER_PARAM_SIGNAL_MAX_BY_CHANNEL, SignalMaxBuffer, count));
         Stage_ = 2;
         return;
     }
@@ -229,7 +243,7 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_SRS_EXCITER::__Process(
     }
     CHECK(output.state == CK_EXCITER_STATE_RUNNING && output.signal && output.signal_count == count);
     for (unsigned i = 0; i < count; ++i) CHECK(pct(output.signal[i]));
-    std::copy(output.signal, output.signal+count, MV);
+    for (unsigned i = 0; i < count; ++i) MV[i] = output.signal[i];
 }
 
 //----------------------------------------------------------------------------//
@@ -334,7 +348,7 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_CONTROL::__Process(
 // Release the instance resources and force outputs to zero.
 void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::Stop()
 {
-    std::fill(MV, MV+16, 0.0f);
+    for (unsigned i = 0; i < 16; ++i) MV[i] = 0.0f;
     AveragePV = DeltaTMax = 0;
     if (handle) ckControllerFree(handle);
     handle = nullptr;
@@ -377,9 +391,19 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
         CHECK(handle);
         CHECK(valid(AmbientTemp) && valid(TrackingTime) && TrackingTime > 0);
         for (unsigned i = 0; i < count * count; ++i) CHECK(valid(W1[i]) && valid(W2[i]) && valid(W1Inv[i]));
-        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W1, W1, count*count));
-        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W2, W2, count*count));
-        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W1_INV, W1Inv, count*count));
+        // Marshal IEC arrays to native buffers for the CK API.
+        float W1Buffer[256] = {};
+        float W2Buffer[256] = {};
+        float W1InvBuffer[256] = {};
+        for (unsigned i = 0; i < count * count; ++i)
+        {
+            W1Buffer[i] = W1[i];
+            W2Buffer[i] = W2[i];
+            W1InvBuffer[i] = W1Inv[i];
+        }
+        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W1, W1Buffer, count*count));
+        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W2, W2Buffer, count*count));
+        TRY(ckControllerSetFloatArrayParam(handle, DT_FRC_UT_PARAM_W1_INV, W1InvBuffer, count*count));
         TRY(ckControllerSetFloatParam(handle, DT_FRC_UT_PARAM_AMBIENT_TEMP, AmbientTemp));
         for (unsigned i = 0; i < count; ++i)
         {
@@ -442,7 +466,15 @@ void IEC::DL_SSM_CTRL_FRC_LIB::FB_FRC_UT_CONTROL::__Process(
         AveragePV += PV[i];
     }
     AveragePV /= count;
-    DeltaTMax = *std::max_element(PV, PV+count)-*std::min_element(PV, PV+count);
+    float minPV = PV[0];
+    float maxPV = PV[0];
+    for (unsigned i = 1; i < count; ++i)
+    {
+        const float pv = PV[i];
+        minPV = std::min(minPV, pv);
+        maxPV = std::max(maxPV, pv);
+    }
+    DeltaTMax = maxPV - minPV;
 }
 #undef TRY
 #undef CHECK
