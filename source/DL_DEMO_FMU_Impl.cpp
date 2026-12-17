@@ -20,6 +20,8 @@
 #endif
 
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
+using IEC::REAL;
+using IEC::INT;
 
 namespace
 {

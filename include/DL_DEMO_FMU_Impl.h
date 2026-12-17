@@ -11,23 +11,23 @@ namespace DL_SSM_CTRL_FMU_LIB
     public:
         FB_VIRTUAL_EXTRUDER_FMU() = default;
         ~FB_VIRTUAL_EXTRUDER_FMU();
-        REAL MV[4] = {}; /*VAR_INPUT*/ // percent, 0..100
-        REAL InitialTemperature[4] = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> MV = {}; /*VAR_INPUT*/ // percent, 0..100
+        ARRAY_1D_OF_<REAL, 0, 3> InitialTemperature = {}; /*VAR_INPUT*/
         REAL AmbientTemperature = 25; /*VAR_INPUT*/
         REAL SampleTime = 0.1f; /*VAR_INPUT*/ // seconds, latched at Stage 1
         BOOL UseDefaultParameters = true; /*VAR_INPUT*/
-        REAL C[4] = {}; /*VAR_INPUT*/
-        REAL GEnv0[4] = {}; /*VAR_INPUT*/
-        REAL GEnv1[4] = {}; /*VAR_INPUT*/
-        REAL Eta[4] = {}; /*VAR_INPUT*/
-        REAL Sigma[4] = {}; /*VAR_INPUT*/
-        REAL GDiskI[4] = {}; /*VAR_INPUT*/
-        REAL GMat[16] = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> C = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> GEnv0 = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> GEnv1 = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> Eta = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> Sigma = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> GDiskI = {}; /*VAR_INPUT*/
+        ARRAY_1D_OF_<REAL, 0, 15> GMat = {}; /*VAR_INPUT*/
         REAL CDisk = {}; /*VAR_INPUT*/
         REAL GDiskEnv = {}; /*VAR_INPUT*/
         REAL CEnv = {}; /*VAR_INPUT*/
         REAL GRoom = {}; /*VAR_INPUT*/
-        REAL PV[4] = {}; /*VAR_OUTPUT*/
+        ARRAY_1D_OF_<REAL, 0, 3> PV = {}; /*VAR_OUTPUT*/
         REAL DiskTemperature = 0; /*VAR_OUTPUT*/
         REAL EnvironmentTemperature = 0; /*VAR_OUTPUT*/
         REAL SimulationTime = 0; /*VAR_OUTPUT*/
