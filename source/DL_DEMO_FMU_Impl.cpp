@@ -1,12 +1,35 @@
 #include "DL_DEMO_FMU_Impl.h"
 #include <new>
+#include <dlfcn.h>
 
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V03: per-instance dynamic storage; retain diagnostic loopback.
+// V04.1: probe Linux dynamic loader; retain V03 diagnostic loopback.
 namespace
 {
+    // Probe the current process only; no FMU shared object is loaded.
+    DINT ProbeDynamicLoader()
+    {
+        dlerror();
+        void* handle = dlopen(nullptr, RTLD_NOW);
+        if (handle == nullptr)
+        {
+            return 110;
+        }
+
+        dlerror();
+        void* symbol = dlsym(handle, "dlopen");
+        const char* lookupError = dlerror();
+        const bool found = (lookupError == nullptr && symbol != nullptr);
+
+        if (dlclose(handle) != 0)
+        {
+            return 112;
+        }
+        return found ? 0 : 111;
+    }
+
     // All external inputs originate as IEC REAL (float).
     // Explicit comparisons reject NaN and infinity without math library calls.
     bool Nonnegative(double v)
@@ -136,6 +159,13 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             {
                 ReleaseContext();
                 Error = 100;
+                Stage_ = 4;
+                break;
+            }
+            Error = ProbeDynamicLoader();
+            if (Error != 0)
+            {
+                ReleaseContext();
                 Stage_ = 4;
                 break;
             }

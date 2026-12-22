@@ -15,6 +15,8 @@ target_include_directories(DL_DEMO_FMU_Impl INTERFACE
     $<INSTALL_INTERFACE:DL_DEMO_FMU_Impl/include>)
 target_compile_options(DL_DEMO_FMU_Impl PRIVATE -fPIC)
 target_link_libraries(DL_DEMO_FMU_Impl PUBLIC $<BUILD_INTERFACE:Corner::corner>)
+# V04.1: propagate the platform dynamic-loader dependency to consumers.
+target_link_libraries(DL_DEMO_FMU_Impl PRIVATE ${CMAKE_DL_LIBS})
 
 include(CMakePackageConfigHelpers)
 set(pkg DL_DEMO_FMU_Impl)
