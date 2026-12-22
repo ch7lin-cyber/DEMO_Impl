@@ -10,6 +10,7 @@ namespace DL_SSM_CTRL_FMU_LIB
     {
     public:
         FB_VIRTUAL_EXTRUDER_FMU() = default;
+        ~FB_VIRTUAL_EXTRUDER_FMU();
         ARRAY_1D_OF_<REAL, 0, 3> MV = {}; /*VAR_INPUT*/ // percent, 0..100
         ARRAY_1D_OF_<REAL, 0, 3> InitialTemperature = {}; /*VAR_INPUT*/
         REAL AmbientTemperature = 25; /*VAR_INPUT*/
@@ -60,7 +61,11 @@ namespace DL_SSM_CTRL_FMU_LIB
             bool configured;
         };
 
-        Context context = {};
+        FB_VIRTUAL_EXTRUDER_FMU(const FB_VIRTUAL_EXTRUDER_FMU&) = delete;
+        FB_VIRTUAL_EXTRUDER_FMU& operator=(const FB_VIRTUAL_EXTRUDER_FMU&) = delete;
+
+        Context* context = nullptr;
+        void ReleaseContext();
         void SelectParameters();
         bool ValidateParameters() const;
     };

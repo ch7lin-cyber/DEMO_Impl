@@ -1,9 +1,10 @@
 #include "DL_DEMO_FMU_Impl.h"
+#include <new>
 
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V02: per-instance fixed storage; retain diagnostic loopback.
+// V03: per-instance dynamic storage; retain diagnostic loopback.
 namespace
 {
     // All external inputs originate as IEC REAL (float).
@@ -37,7 +38,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::SelectParameters()
         2.10035324, // GRoom
     };
 
-    ModelParameters& p = context.parameters;
+    ModelParameters& p = context->parameters;
     if (UseDefaultParameters)
     {
         p = DefaultParameters;
@@ -59,7 +60,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::SelectParameters()
 
 bool FB_VIRTUAL_EXTRUDER_FMU::ValidateParameters() const
 {
-        const ModelParameters& p = context.parameters;
+        const ModelParameters& p = context->parameters;
         if (!Positive(p.CDisk) || !Positive(p.CEnv) ||
             !Nonnegative(p.GDiskEnv) || !Nonnegative(p.GRoom))
             return false;
@@ -79,9 +80,20 @@ bool FB_VIRTUAL_EXTRUDER_FMU::ValidateParameters() const
         return true;
 }
 
+FB_VIRTUAL_EXTRUDER_FMU::~FB_VIRTUAL_EXTRUDER_FMU()
+{
+    ReleaseContext();
+}
+
+void FB_VIRTUAL_EXTRUDER_FMU::ReleaseContext()
+{
+    delete context;
+    context = nullptr;
+}
+
 void FB_VIRTUAL_EXTRUDER_FMU::__Init()
 {
-    context = Context{};
+    ReleaseContext();
     Stage = nullptr;
     Error = 0;
     Ready = false;
@@ -101,7 +113,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
     switch (Stage_)
     {
         case 0:
-            context.configured = false;
+            ReleaseContext();
             Ready = false;
             break;
 
@@ -110,11 +122,19 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             Error = 0;
             Ready = false;
             SimulationTime = 0;
-            context = Context{};
-            SelectParameters();
-            context.dt = SampleTime;
-            if (!ValidateParameters() || !Positive(context.dt))
+            ReleaseContext();
+            context = new (std::nothrow) Context{};
+            if (context == nullptr)
             {
+                Error = 106;
+                Stage_ = 4;
+                break;
+            }
+            SelectParameters();
+            context->dt = SampleTime;
+            if (!ValidateParameters() || !Positive(context->dt))
+            {
+                ReleaseContext();
                 Error = 100;
                 Stage_ = 4;
                 break;
@@ -125,13 +145,13 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             }
             DiskTemperature = AmbientTemperature;
             EnvironmentTemperature = AmbientTemperature;
-            context.configured = true;
+            context->configured = true;
             Stage_ = 2;
             break;
         }
 
         case 2:
-            if (!context.configured)
+            if (context == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
@@ -142,7 +162,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             break;
 
         case 3:
-            if (!Ready || !context.configured)
+            if (!Ready || context == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
@@ -152,18 +172,18 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             {
                 PV[i] = MV[i];
             }
-            context.time += context.dt;
-            SimulationTime = static_cast<REAL>(context.time);
+            context->time += context->dt;
+            SimulationTime = static_cast<REAL>(context->time);
             break;
 
         case 4:
-            context = Context{};
+            ReleaseContext();
             Ready = false;
             Stage_ = 0;
             break;
 
         default:
-            context.configured = false;
+            ReleaseContext();
             Error = 104;
             Ready = false;
             Stage_ = 4;
