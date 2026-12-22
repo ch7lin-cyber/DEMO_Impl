@@ -59,7 +59,6 @@ namespace DL_SSM_CTRL_FMU_LIB
             double time;
             double dt;
             bool configured;
-            void* fmuHandle;
         };
 
         FB_VIRTUAL_EXTRUDER_FMU(const FB_VIRTUAL_EXTRUDER_FMU&) = delete;

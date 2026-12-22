@@ -1,35 +1,24 @@
 #include "DL_DEMO_FMU_Impl.h"
 #include <new>
-#include <dlfcn.h>
+#include <fmi/fmi2FunctionTypes.h>
+
+extern "C" fmi2GetVersionTYPE fmi2GetVersion;
 
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V04.2: load external FMU shared object; retain diagnostic loopback.
+// V04.2a: direct static FMI version probe; retain diagnostic loopback.
 namespace
 {
-    const char FMU_LIBRARY_PATH[] = "/opt/virtualExtruderPinnFMU/binaries/linux64/virtualExtruderPinnFMU_fmi2.so";
-
-    // Retain the validated V04.1 process loader probe.
-    DINT ProbeDynamicLoader()
+    DINT ProbeFmiVersion()
     {
-        dlerror();
-        void* handle = dlopen(nullptr, RTLD_NOW);
-        if (handle == nullptr)
+        const fmi2String version = fmi2GetVersion();
+        if (version == nullptr || version[0] != '2' ||
+            version[1] != '.' || version[2] != '0' || version[3] != '\0')
         {
-            return 110;
+            return 115;
         }
-
-        dlerror();
-        void* symbol = dlsym(handle, "dlopen");
-        const char* lookupError = dlerror();
-        const bool found = (lookupError == nullptr && symbol != nullptr);
-
-        if (dlclose(handle) != 0)
-        {
-            return 112;
-        }
-        return found ? 0 : 111;
+        return 0;
     }
 
     // All external inputs originate as IEC REAL (float).
@@ -112,14 +101,6 @@ FB_VIRTUAL_EXTRUDER_FMU::~FB_VIRTUAL_EXTRUDER_FMU()
 
 void FB_VIRTUAL_EXTRUDER_FMU::ReleaseContext()
 {
-    if (context != nullptr && context->fmuHandle != nullptr)
-    {
-        if (dlclose(context->fmuHandle) != 0)
-        {
-            Error = 114;
-        }
-        context->fmuHandle = nullptr;
-    }
     delete context;
     context = nullptr;
 }
@@ -156,11 +137,6 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             Ready = false;
             SimulationTime = 0;
             ReleaseContext();
-            if (Error != 0)
-            {
-                Stage_ = 4;
-                break;
-            }
             context = new (std::nothrow) Context{};
             if (context == nullptr)
             {
@@ -177,18 +153,9 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
                 Stage_ = 4;
                 break;
             }
-            Error = ProbeDynamicLoader();
+            Error = ProbeFmiVersion();
             if (Error != 0)
             {
-                ReleaseContext();
-                Stage_ = 4;
-                break;
-            }
-            dlerror();
-            context->fmuHandle = dlopen(FMU_LIBRARY_PATH, RTLD_NOW | RTLD_LOCAL);
-            if (context->fmuHandle == nullptr)
-            {
-                Error = 113;
                 ReleaseContext();
                 Stage_ = 4;
                 break;
@@ -205,7 +172,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
         }
 
         case 2:
-            if (context == nullptr || context->fmuHandle == nullptr || !context->configured)
+            if (context == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
@@ -216,7 +183,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             break;
 
         case 3:
-            if (!Ready || context == nullptr || context->fmuHandle == nullptr || !context->configured)
+            if (!Ready || context == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
