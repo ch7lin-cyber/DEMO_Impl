@@ -2,6 +2,13 @@ find_package(Corner REQUIRED)
 
 add_library(DL_DEMO_FRC_Impl STATIC "")
 
+# 專案/目標層級（若要全專案套用，也可改用 add_compile_options）
+if(HAS_C_NO_GNU_UNIQUE)
+    target_compile_options(my_lib PRIVATE "$<$<COMPILE_LANGUAGE:C>:-fno-gnu-unique>")
+endif()
+if(HAS_CXX_NO_GNU_UNIQUE)
+    target_compile_options(my_lib PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-fno-gnu-unique>")
+endif()
 
 
 if(WIN32)
