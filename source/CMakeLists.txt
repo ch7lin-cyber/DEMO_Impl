@@ -1,5 +1,14 @@
 find_package(Corner REQUIRED)
 add_library(DL_DEMO_FMU_Impl STATIC DL_DEMO_FMU_Impl.cpp)
+
+# 專案/目標層級（若要全專案套用，也可改用 add_compile_options）
+if(HAS_C_NO_GNU_UNIQUE)
+    target_compile_options(my_lib PRIVATE "$<$<COMPILE_LANGUAGE:C>:-fno-gnu-unique>")
+endif()
+if(HAS_CXX_NO_GNU_UNIQUE)
+    target_compile_options(my_lib PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-fno-gnu-unique>")
+endif()
+
 target_include_directories(DL_DEMO_FMU_Impl PRIVATE
     "${PROJECT_SOURCE_DIR}/include" "${PROJECT_SOURCE_DIR}/include/inc_fmu")
 target_include_directories(DL_DEMO_FMU_Impl INTERFACE
