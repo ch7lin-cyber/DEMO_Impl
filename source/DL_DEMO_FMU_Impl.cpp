@@ -3,24 +3,25 @@
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V01: validate model parameters; retain V00 diagnostic loopback.
+// V02: per-instance fixed storage; retain diagnostic loopback.
 namespace
 {
-    struct ModelParameters
+    // All external inputs originate as IEC REAL (float).
+    // Explicit comparisons reject NaN and infinity without math library calls.
+    bool Nonnegative(double v)
     {
-        double C[4];
-        double GEnv0[4];
-        double GEnv1[4];
-        double Eta[4];
-        double Sigma[4];
-        double GDiskI[4];
-        double GMat[16];
-        double CDisk;
-        double GDiskEnv;
-        double CEnv;
-        double GRoom;
-    };
+        return v >= 0.0 && v <= 3.4028234663852886e38;
+    }
 
+    bool Positive(double v)
+    {
+        return v > 0.0 && Nonnegative(v);
+    }
+
+}
+
+void FB_VIRTUAL_EXTRUDER_FMU::SelectParameters()
+    {
     const ModelParameters DefaultParameters =
     {
         {139.734207, 136.297470, 133.572998, 136.821075}, // C
@@ -36,40 +37,29 @@ namespace
         2.10035324, // GRoom
     };
 
-    ModelParameters SelectParameters(FB_VIRTUAL_EXTRUDER_FMU& fb)
+    ModelParameters& p = context.parameters;
+    if (UseDefaultParameters)
     {
-        if (fb.UseDefaultParameters)
-            return DefaultParameters;
-
-        ModelParameters p{};
-        for (unsigned i=0; i<4; ++i) p.C[i]=fb.C[i];
-        for (unsigned i=0; i<4; ++i) p.GEnv0[i]=fb.GEnv0[i];
-        for (unsigned i=0; i<4; ++i) p.GEnv1[i]=fb.GEnv1[i];
-        for (unsigned i=0; i<4; ++i) p.Eta[i]=fb.Eta[i];
-        for (unsigned i=0; i<4; ++i) p.Sigma[i]=fb.Sigma[i];
-        for (unsigned i=0; i<4; ++i) p.GDiskI[i]=fb.GDiskI[i];
-        for (unsigned i=0; i<16; ++i) p.GMat[i]=fb.GMat[i];
-        p.CDisk=fb.CDisk;
-        p.GDiskEnv=fb.GDiskEnv;
-        p.CEnv=fb.CEnv;
-        p.GRoom=fb.GRoom;
-        return p;
+        p = DefaultParameters;
+        return;
+    }
+        for (unsigned i=0; i<4; ++i) p.C[i]=C[i];
+        for (unsigned i=0; i<4; ++i) p.GEnv0[i]=GEnv0[i];
+        for (unsigned i=0; i<4; ++i) p.GEnv1[i]=GEnv1[i];
+        for (unsigned i=0; i<4; ++i) p.Eta[i]=Eta[i];
+        for (unsigned i=0; i<4; ++i) p.Sigma[i]=Sigma[i];
+        for (unsigned i=0; i<4; ++i) p.GDiskI[i]=GDiskI[i];
+        for (unsigned i=0; i<16; ++i) p.GMat[i]=GMat[i];
+        p.CDisk=CDisk;
+        p.GDiskEnv=GDiskEnv;
+        p.CEnv=CEnv;
+        p.GRoom=GRoom;
     }
 
-    // All external inputs originate as IEC REAL (float).
-    // Explicit comparisons reject NaN and infinity without math library calls.
-    bool Nonnegative(double v)
-    {
-        return v >= 0.0 && v <= 3.4028234663852886e38;
-    }
 
-    bool Positive(double v)
-    {
-        return v > 0.0 && Nonnegative(v);
-    }
-
-    bool ValidateParameters(const ModelParameters& p)
-    {
+bool FB_VIRTUAL_EXTRUDER_FMU::ValidateParameters() const
+{
+        const ModelParameters& p = context.parameters;
         if (!Positive(p.CDisk) || !Positive(p.CEnv) ||
             !Nonnegative(p.GDiskEnv) || !Nonnegative(p.GRoom))
             return false;
@@ -87,11 +77,11 @@ namespace
                 return false;
         }
         return true;
-    }
 }
 
 void FB_VIRTUAL_EXTRUDER_FMU::__Init()
 {
+    context = Context{};
     Stage = nullptr;
     Error = 0;
     Ready = false;
@@ -111,6 +101,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
     switch (Stage_)
     {
         case 0:
+            context.configured = false;
             Ready = false;
             break;
 
@@ -119,8 +110,10 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             Error = 0;
             Ready = false;
             SimulationTime = 0;
-            const ModelParameters parameters = SelectParameters(*this);
-            if (!ValidateParameters(parameters))
+            context = Context{};
+            SelectParameters();
+            context.dt = SampleTime;
+            if (!ValidateParameters() || !Positive(context.dt))
             {
                 Error = 100;
                 Stage_ = 4;
@@ -132,17 +125,24 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             }
             DiskTemperature = AmbientTemperature;
             EnvironmentTemperature = AmbientTemperature;
+            context.configured = true;
             Stage_ = 2;
             break;
         }
 
         case 2:
+            if (!context.configured)
+            {
+                Error = 104;
+                Stage_ = 4;
+                break;
+            }
             Ready = true;
             Stage_ = 3;
             break;
 
         case 3:
-            if (!Ready)
+            if (!Ready || !context.configured)
             {
                 Error = 104;
                 Stage_ = 4;
@@ -152,15 +152,18 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             {
                 PV[i] = MV[i];
             }
-            SimulationTime += SampleTime;
+            context.time += context.dt;
+            SimulationTime = static_cast<REAL>(context.time);
             break;
 
         case 4:
+            context = Context{};
             Ready = false;
             Stage_ = 0;
             break;
 
         default:
+            context.configured = false;
             Error = 104;
             Ready = false;
             Stage_ = 4;

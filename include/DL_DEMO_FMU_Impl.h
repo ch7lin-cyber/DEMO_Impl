@@ -36,6 +36,33 @@ namespace DL_SSM_CTRL_FMU_LIB
 
         void __Init();
         virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
+    private:
+        struct ModelParameters
+        {
+            double C[4];
+            double GEnv0[4];
+            double GEnv1[4];
+            double Eta[4];
+            double Sigma[4];
+            double GDiskI[4];
+            double GMat[16];
+            double CDisk;
+            double GDiskEnv;
+            double CEnv;
+            double GRoom;
+        };
+
+        struct Context
+        {
+            ModelParameters parameters;
+            double time;
+            double dt;
+            bool configured;
+        };
+
+        Context context = {};
+        void SelectParameters();
+        bool ValidateParameters() const;
     };
 }
 }
