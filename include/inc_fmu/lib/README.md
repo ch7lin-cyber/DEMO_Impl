@@ -1,5 +1,7 @@
-# V04.2a static FMU integration
+# V04.2b shared FMU integration
 
-Place a real AArch64 PIC static archive named libvirtualExtruderPinnFMU_fmi2.a here, or configure FMU_STATIC_ARCHIVE with its absolute path. A shared object renamed to .a is not supported. The archive must define fmi2GetVersion and include its required static object dependencies. Build with a toolchain and C++ runtime compatible with Corner. No dummy FMI implementation is supplied.
+The original binary belongs at ../virtualExtruderPinnFMU/binaries/linux64/virtualExtruderPinnFMU_fmi2.so (replace the repository placeholder locally). Alternatively set FMU_SHARED_LIBRARY to the actual file. Only ELF64 little-endian AArch64 ET_DYN is accepted.
 
-Stage 1 calls fmi2GetVersion directly and checks for 2.0 (Error 115 otherwise). Stage 3 remains MV-to-PV loopback. No external FMU file is opened. Verify final UPG.SO defines fmi2GetVersion and has no FMU shared-library DT_NEEDED entry. Real target testing is required.
+Build and install the wrapper archive and FMU shared object. The installed package config resolves the shared object relative to itself and propagates the link dependency to Corner. No archive merge or explicit dlopen is used. Stage 1 checks fmi2GetVersion() == 2.0; Stage 3 remains loopback.
+
+Check UPG.SO DT_NEEDED and FMI imports before downloading. Packaging the shared object in the development library does not establish that Corner deploys it to RTS. Verify runtime loader availability and ABI compatibility on the target. No runtime deployment path is assumed.

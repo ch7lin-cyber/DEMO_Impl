@@ -1,3 +1,12 @@
 @PACKAGE_INIT@
+# Resolve the installed FMU relative to this package, not the build machine.
+if(NOT TARGET DL_DEMO_FMU_Impl::FMU_Core)
+    set_and_check(_fmu_library "${CMAKE_CURRENT_LIST_DIR}/../../lib/virtualExtruderPinnFMU_fmi2.so")
+    add_library(DL_DEMO_FMU_Impl::FMU_Core SHARED IMPORTED GLOBAL)
+    set_target_properties(DL_DEMO_FMU_Impl::FMU_Core PROPERTIES
+        IMPORTED_LOCATION "${_fmu_library}"
+        IMPORTED_SONAME "virtualExtruderPinnFMU_fmi2.so")
+    unset(_fmu_library)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/DL_DEMO_FMU_Impl-targets.cmake")
 check_required_components(DL_DEMO_FMU_Impl)

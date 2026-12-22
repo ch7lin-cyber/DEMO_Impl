@@ -15,25 +15,30 @@ target_include_directories(DL_DEMO_FMU_Impl INTERFACE
     $<INSTALL_INTERFACE:DL_DEMO_FMU_Impl/include>)
 target_compile_options(DL_DEMO_FMU_Impl PRIVATE -fPIC)
 target_link_libraries(DL_DEMO_FMU_Impl PUBLIC $<BUILD_INTERFACE:Corner::corner>)
-# V04.2a: merge a real PIC static FMU archive, not an ELF shared object.
-set(FMU_STATIC_ARCHIVE "${PROJECT_SOURCE_DIR}/include/inc_fmu/lib/libvirtualExtruderPinnFMU_fmi2.a" CACHE FILEPATH "AArch64 PIC FMU static archive")
-if(NOT EXISTS "${FMU_STATIC_ARCHIVE}")
-    message(FATAL_ERROR "Missing FMU static archive: ${FMU_STATIC_ARCHIVE}")
+# V04.2b: link the original AArch64 shared FMU, without archive merging.
+set(FMU_SHARED_LIBRARY
+    "${PROJECT_SOURCE_DIR}/include/inc_fmu/virtualExtruderPinnFMU/binaries/linux64/virtualExtruderPinnFMU_fmi2.so"
+    CACHE FILEPATH "AArch64 FMI 2.0 shared library")
+if(NOT EXISTS "${FMU_SHARED_LIBRARY}")
+    message(FATAL_ERROR "Missing FMU shared library: ${FMU_SHARED_LIBRARY}")
 endif()
-file(READ "${FMU_STATIC_ARCHIVE}" FMU_ARCHIVE_MAGIC LIMIT 8 HEX)
-if(NOT FMU_ARCHIVE_MAGIC STREQUAL "213c617263683e0a")
-    message(FATAL_ERROR "FMU_STATIC_ARCHIVE must be a regular AR archive, not a shared object or placeholder")
+file(SIZE "${FMU_SHARED_LIBRARY}" FMU_SIZE)
+file(READ "${FMU_SHARED_LIBRARY}" FMU_ELF_HEADER LIMIT 20 HEX)
+string(LENGTH "${FMU_ELF_HEADER}" FMU_HEADER_LENGTH)
+if(FMU_SIZE LESS 64 OR FMU_HEADER_LENGTH LESS 40)
+    message(FATAL_ERROR "Invalid FMU ELF or placeholder: ${FMU_SHARED_LIBRARY}")
 endif()
+string(SUBSTRING "${FMU_ELF_HEADER}" 0 14 FMU_IDENT)
+string(SUBSTRING "${FMU_ELF_HEADER}" 32 8 FMU_TYPE_MACHINE)
+if(NOT FMU_IDENT STREQUAL "7f454c46020101" OR NOT FMU_TYPE_MACHINE STREQUAL "0300b700")
+    message(FATAL_ERROR "FMU must be ELF64 little-endian AArch64 ET_DYN")
+endif()
+add_library(DL_DEMO_FMU_Impl::FMU_Core SHARED IMPORTED GLOBAL)
+set_target_properties(DL_DEMO_FMU_Impl::FMU_Core PROPERTIES
+    IMPORTED_LOCATION "${FMU_SHARED_LIBRARY}"
+    IMPORTED_SONAME "virtualExtruderPinnFMU_fmi2.so")
 target_include_directories(DL_DEMO_FMU_Impl PRIVATE "${PROJECT_SOURCE_DIR}/include/inc_fmu")
-set_property(TARGET DL_DEMO_FMU_Impl APPEND PROPERTY LINK_DEPENDS "${FMU_STATIC_ARCHIVE}")
-# Generate a source dependency so archive changes trigger rebuilding the wrapper.
-set_property(SOURCE DL_DEMO_FMU_Impl.cpp APPEND PROPERTY OBJECT_DEPENDS "${FMU_STATIC_ARCHIVE}")
-add_custom_command(TARGET DL_DEMO_FMU_Impl POST_BUILD
-    COMMAND ${CMAKE_COMMAND} "-DAR=${CMAKE_AR}"
-        "-DOUTPUT=$<TARGET_FILE:DL_DEMO_FMU_Impl>"
-        "-DFMU=${FMU_STATIC_ARCHIVE}"
-        -P "${PROJECT_SOURCE_DIR}/cmake/MergeFmuArchive.cmake"
-    VERBATIM)
+target_link_libraries(DL_DEMO_FMU_Impl PUBLIC DL_DEMO_FMU_Impl::FMU_Core)
 
 include(CMakePackageConfigHelpers)
 set(pkg DL_DEMO_FMU_Impl)
@@ -44,6 +49,8 @@ write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/${pkg}ConfigVersio
     VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/library/" DESTINATION "${PROJECT_SOURCE_DIR}/bin")
 install(TARGETS ${pkg} EXPORT ${pkg}-targets ARCHIVE DESTINATION "${pkg}/lib")
+install(FILES "${FMU_SHARED_LIBRARY}" DESTINATION "${pkg}/lib"
+    RENAME "virtualExtruderPinnFMU_fmi2.so")
 install(FILES "${PROJECT_SOURCE_DIR}/include/DL_DEMO_FMU_Impl.h" DESTINATION "${pkg}/include")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${pkg}Config.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/${pkg}ConfigVersion.cmake" DESTINATION "${config_dir}")

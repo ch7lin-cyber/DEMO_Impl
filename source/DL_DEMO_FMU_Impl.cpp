@@ -7,7 +7,7 @@ extern "C" fmi2GetVersionTYPE fmi2GetVersion;
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V04.2a: direct static FMI version probe; retain diagnostic loopback.
+// V04.2b: direct shared-library FMI version probe; retain diagnostic loopback.
 namespace
 {
     DINT ProbeFmiVersion()
