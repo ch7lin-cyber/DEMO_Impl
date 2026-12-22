@@ -5,10 +5,12 @@
 using namespace IEC;
 using namespace IEC::DL_SSM_CTRL_FMU_LIB;
 
-// V04.1: probe Linux dynamic loader; retain V03 diagnostic loopback.
+// V04.2: load external FMU shared object; retain diagnostic loopback.
 namespace
 {
-    // Probe the current process only; no FMU shared object is loaded.
+    const char FMU_LIBRARY_PATH[] = "/opt/virtualExtruderPinnFMU/binaries/linux64/virtualExtruderPinnFMU_fmi2.so";
+
+    // Retain the validated V04.1 process loader probe.
     DINT ProbeDynamicLoader()
     {
         dlerror();
@@ -110,6 +112,14 @@ FB_VIRTUAL_EXTRUDER_FMU::~FB_VIRTUAL_EXTRUDER_FMU()
 
 void FB_VIRTUAL_EXTRUDER_FMU::ReleaseContext()
 {
+    if (context != nullptr && context->fmuHandle != nullptr)
+    {
+        if (dlclose(context->fmuHandle) != 0)
+        {
+            Error = 114;
+        }
+        context->fmuHandle = nullptr;
+    }
     delete context;
     context = nullptr;
 }
@@ -146,6 +156,11 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             Ready = false;
             SimulationTime = 0;
             ReleaseContext();
+            if (Error != 0)
+            {
+                Stage_ = 4;
+                break;
+            }
             context = new (std::nothrow) Context{};
             if (context == nullptr)
             {
@@ -169,6 +184,15 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
                 Stage_ = 4;
                 break;
             }
+            dlerror();
+            context->fmuHandle = dlopen(FMU_LIBRARY_PATH, RTLD_NOW | RTLD_LOCAL);
+            if (context->fmuHandle == nullptr)
+            {
+                Error = 113;
+                ReleaseContext();
+                Stage_ = 4;
+                break;
+            }
             for (INT i = 0; i < 4; ++i)
             {
                 PV[i] = InitialTemperature[i];
@@ -181,7 +205,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
         }
 
         case 2:
-            if (context == nullptr || !context->configured)
+            if (context == nullptr || context->fmuHandle == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
@@ -192,7 +216,7 @@ void FB_VIRTUAL_EXTRUDER_FMU::__Process(INT& Stage_)
             break;
 
         case 3:
-            if (!Ready || context == nullptr || !context->configured)
+            if (!Ready || context == nullptr || context->fmuHandle == nullptr || !context->configured)
             {
                 Error = 104;
                 Stage_ = 4;
