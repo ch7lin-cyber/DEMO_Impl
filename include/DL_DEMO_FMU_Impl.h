@@ -10,11 +10,10 @@ namespace DL_SSM_CTRL_FMU_LIB
     {
     public:
         FB_VIRTUAL_EXTRUDER_FMU() = default;
-        ~FB_VIRTUAL_EXTRUDER_FMU();
         ARRAY_1D_OF_<REAL, 0, 3> MV = {}; /*VAR_INPUT*/ // percent, 0..100
         ARRAY_1D_OF_<REAL, 0, 3> InitialTemperature = {}; /*VAR_INPUT*/
         REAL AmbientTemperature = 25; /*VAR_INPUT*/
-        REAL SampleTime = 0.1f; /*VAR_INPUT*/ // seconds, latched at Stage 1
+        REAL SampleTime = 0.1f; /*VAR_INPUT*/ // seconds, V00 test increment
         BOOL UseDefaultParameters = true; /*VAR_INPUT*/
         ARRAY_1D_OF_<REAL, 0, 3> C = {}; /*VAR_INPUT*/
         ARRAY_1D_OF_<REAL, 0, 3> GEnv0 = {}; /*VAR_INPUT*/
@@ -37,13 +36,6 @@ namespace DL_SSM_CTRL_FMU_LIB
 
         void __Init();
         virtual void __Process(INT& Stage_ /*VAR_IN_OUT*/);
-    private:
-        FB_VIRTUAL_EXTRUDER_FMU(const FB_VIRTUAL_EXTRUDER_FMU&) = delete;
-        FB_VIRTUAL_EXTRUDER_FMU& operator=(const FB_VIRTUAL_EXTRUDER_FMU&) = delete;
-        struct Context;
-        Context* context = nullptr;
-        void Stop();
-        void ReadOutputs();
     };
 }
 }
